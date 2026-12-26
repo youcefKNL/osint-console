@@ -98,7 +98,18 @@ seules dépendances : FastAPI/uvicorn (serveur), `python-multipart` (upload), Pi
 ⚙ Réglages → colle ta clé. Elle est stockée dans `osint.db` (local) et **jamais** renvoyée par l'API.
 Sans clé, la recherche de fuites utilise XposedOrNot + LeakCheck (gratuits, couverture partielle).
 
-## Licence / usage
+## Licence
+
+**PolyForm Noncommercial 1.0.0** — voir [LICENSE](LICENSE). Auteur : [youcefKNL](https://github.com/youcefKNL).
+
+Tu peux l'**utiliser, l'étudier et le modifier** librement **à des fins non commerciales** (usage
+perso, recherche, éducation). **Interdit sans accord écrit de l'auteur** : tout **usage commercial**,
+la **revente**, l'intégration dans un produit ou service payant, et la réutilisation du code ou de
+son contenu pour **entraîner des modèles d'IA** à des fins commerciales.
+
+> ⚠️ Une licence est un **cadre légal, pas un verrou technique** : elle n'empêche pas physiquement
+> un robot ou une IA de lire un dépôt **public**, elle rend l'usage commercial **non autorisé** (et
+> attaquable). Le seul vrai verrou technique serait de passer le dépôt en **privé**.
 
 Outil destiné à l'auto-évaluation d'exposition et aux missions d'investigation autorisées.
 L'utilisateur est responsable du respect du cadre légal et du périmètre.
