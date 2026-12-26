@@ -111,6 +111,7 @@ function renderMeta(out, r) {
   let h = `<div class="block"><h4>${esc(r.filename || "")} <span class="muted">${esc(r.dimensions || r.meta?.resolution || "")} ${esc(r.format || r.meta?.format || "")}</span></h4>`;
   if (r.gps) h += `<div class="alert">📍 GPS ${r.gps.lat}, ${r.gps.lon} — <a href="${esc(r.gps.maps)}" target="_blank" rel="noopener noreferrer">carte</a></div>`;
   h += (r.findings || []).map((f) => `<div class="finding">${sevBadge(f.severity)} <b>${esc(f.label)}</b><div class="muted">${esc(f.detail)}</div></div>`).join("");
+  h += (r.warnings || []).map((w) => `<div class="warn">${esc(w)}</div>`).join("");
   const det = r.detective;
   if (det && (det.reverse_search?.length || det.maps?.length || det.sun?.length)) {
     h += `<div class="block"><h4>🕵️ Pistes détective</h4>`;

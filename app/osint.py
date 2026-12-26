@@ -155,8 +155,25 @@ def _dms_to_deg(dms, ref) -> float | None:
         return None
 
 
+_heif_registered = False
+
+
+def _ensure_heif() -> None:
+    """Enregistre le décodeur HEIF/HEIC (photos iPhone) si pillow-heif est présent."""
+    global _heif_registered
+    if _heif_registered:
+        return
+    _heif_registered = True
+    try:
+        from pillow_heif import register_heif_opener
+        register_heif_opener()
+    except Exception:
+        pass
+
+
 def photo_meta(data: bytes, filename: str = "") -> dict:
     from PIL import Image, ExifTags
+    _ensure_heif()  # photos iPhone (.heic)
 
     out: dict = {"filename": filename, "size_bytes": len(data), "findings": [],
                  "exif": {}, "gps": None, "warnings": []}
@@ -164,6 +181,9 @@ def photo_meta(data: bytes, filename: str = "") -> dict:
         img = Image.open(io.BytesIO(data))
     except Exception as e:
         out["warnings"].append(f"Image illisible : {e}")
+        out["findings"].append({"severity": "info", "label": "Fichier non lisible",
+                                "detail": "Pillow n'a pas pu ouvrir ce fichier. Convertis-le en JPEG/PNG, "
+                                          "ou installe pillow-heif pour les photos iPhone (.heic)."})
         return out
     out["format"] = img.format
     out["dimensions"] = f"{img.width}×{img.height}"
