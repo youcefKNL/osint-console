@@ -12,7 +12,7 @@ Extraite du module OSINT de RedOps pour être améliorée de façon autonome.
 
 - **Personne** — pseudo / email / nom / téléphone / domaine → liens & dorks prêts, + vérification de
   présence **en direct** du pseudo sur ~24 plateformes.
-- **Fuites d'un email** — XposedOrNot (gratuit) + HaveIBeenPwned (si clé), fusionnés ; signale les
+- **Fuites d'un email** — XposedOrNot + LeakCheck (gratuits, sans clé) + HaveIBeenPwned (si clé), fusionnés ; signale les
   identifiants à changer d'urgence.
 - **Mot de passe compromis ?** — HIBP Pwned Passwords en k-anonymat.
 - **Domaine** — sous-domaines (crt.sh + HackerTarget), résolution DNS, whois (RDAP).

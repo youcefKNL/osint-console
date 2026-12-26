@@ -432,6 +432,28 @@ def _collect_hibp(email: str, key: str) -> list[dict]:
     return out
 
 
+def _collect_leakcheck(email: str) -> list[dict]:
+    """Source 3 : LeakCheck API publique (gratuite, sans clé). Renvoie les sources de
+    fuite (nom + date). Les types de données exposés ('fields') sont GLOBAUX à l'email,
+    pas par source : on ne peut donc pas attribuer un mot de passe à une fuite précise."""
+    eq = urllib.parse.quote(email)
+    data, _ = _http_json("https://leakcheck.io/api/public?check=" + eq, timeout=12)
+    if not data or not data.get("success"):
+        return []
+    fields = [str(f) for f in (data.get("fields") or [])]
+    data_classes = ", ".join(fields[:14])
+    out = []
+    for s in data.get("sources") or []:
+        out.append({
+            "name": s.get("name", ""), "date": s.get("date", ""),
+            "records": "", "data": data_classes, "domain": "",
+            # LeakCheck public ne donne pas les champs par source : on ne marque pas
+            # "mot de passe exposé" ici pour ne pas sur-alerter (HIBP/XON le font par fuite).
+            "password_exposed": False, "source": "LeakCheck",
+        })
+    return out
+
+
 def _merge_breaches(email: str, sources_data: list[list[dict]], sources: list[str],
                     errors: list[str]) -> dict:
     merged: dict[str, dict] = {}
@@ -473,6 +495,15 @@ async def email_breaches(email: str) -> dict:
         sources.append("XposedOrNot")
     except Exception as e:
         errors.append(f"XposedOrNot injoignable ({e})")
+
+    # Source gratuite supplémentaire (sans clé)
+    try:
+        lc = await asyncio.to_thread(_collect_leakcheck, email)
+        if lc:
+            sources_data.append(lc)
+        sources.append("LeakCheck")
+    except Exception as e:
+        errors.append(f"LeakCheck injoignable ({e})")
 
     # Source de référence (si clé configurée)
     if hibp_key:
