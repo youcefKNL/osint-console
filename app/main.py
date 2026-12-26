@@ -1,0 +1,192 @@
+"""OSINT Console — serveur FastAPI autonome.
+
+Expose le moteur OSINT (osint.py) en une petite API + sert le front statique.
+Investigation en sources ouvertes AUTORISÉE uniquement : sources publiques,
+consentement / mandat / périmètre. Le mot de passe testé n'est jamais transmis
+(k-anonymat HIBP). La clé API HIBP est stockée en local et jamais renvoyée en clair.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from . import db, osint
+
+try:
+    from .kb_osint import THEMES as KB_THEMES
+except Exception:  # noqa: BLE001
+    KB_THEMES = []
+
+WEB = Path(__file__).resolve().parent.parent / "web"
+
+app = FastAPI(title="OSINT Console", version="0.1.0")
+
+
+@app.on_event("startup")
+def _startup() -> None:
+    db.init()
+
+
+# ───────────────────────── modèles ─────────────────────────
+class PersonReq(BaseModel):
+    username: str = ""
+    email: str = ""
+    name: str = ""
+    phone: str = ""
+    domain: str = ""
+
+
+class UserReq(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+
+
+class EmailReq(BaseModel):
+    email: str = Field(min_length=3, max_length=120)
+
+
+class PwdReq(BaseModel):
+    password: str = Field(min_length=1, max_length=256)
+
+
+class DomainReq(BaseModel):
+    domain: str = Field(min_length=3, max_length=253)
+
+
+class IpReq(BaseModel):
+    ip: str = Field(min_length=3, max_length=45)
+
+
+class WatchAddReq(BaseModel):
+    kind: str = Field(pattern="^(email|domain|ip)$")
+    value: str = Field(min_length=3, max_length=253)
+    label: str = Field(default="", max_length=120)
+
+
+class WatchIdReq(BaseModel):
+    id: int = Field(ge=1)
+
+
+class SettingsReq(BaseModel):
+    hibp_api_key: str = Field(default="", max_length=256)
+
+
+# ───────────────────────── OSINT ─────────────────────────
+@app.get("/api/health")
+def health() -> dict:
+    return {"ok": True, "app": "OSINT Console", "ffprobe": osint.video_available()}
+
+
+@app.post("/api/osint/person")
+def api_person(req: PersonReq) -> dict:
+    """Liens / dorks OSINT (sans requête réseau)."""
+    return osint.person_sources(req.username, req.email, req.name, req.phone, req.domain)
+
+
+@app.post("/api/osint/usernames")
+async def api_usernames(req: UserReq) -> dict:
+    """Présence en direct du pseudo sur les plateformes."""
+    return {"username": req.username, "results": await osint.check_usernames(req.username)}
+
+
+@app.post("/api/osint/breaches")
+async def api_breaches(req: EmailReq) -> dict:
+    """Fuites associées à un email (XposedOrNot + HIBP si clé)."""
+    return await osint.email_breaches(req.email.strip())
+
+
+@app.post("/api/osint/password")
+def api_password(req: PwdReq) -> dict:
+    """Mot de passe compromis ? (HIBP k-anonymat — le mot de passe n'est jamais envoyé)."""
+    return osint.password_pwned(req.password)
+
+
+@app.post("/api/osint/domain")
+async def api_domain(req: DomainReq) -> dict:
+    """Recon domaine : sous-domaines (crt.sh + HackerTarget), DNS, RDAP."""
+    return await osint.domain_intel(req.domain)
+
+
+@app.post("/api/osint/ip")
+def api_ip(req: IpReq) -> dict:
+    """Intel IP : CVE connues (Shodan InternetDB, gratuit) + RDAP."""
+    return osint.ip_intel(req.ip.strip())
+
+
+@app.post("/api/osint/photo")
+async def api_photo(file: UploadFile = File(...)) -> dict:
+    """Métadonnées / EXIF / GPS d'une photo uploadée."""
+    data = await file.read()
+    return osint.photo_meta(data, file.filename or "")
+
+
+@app.post("/api/osint/video")
+def api_video(file: UploadFile = File(...)) -> dict:
+    """Métadonnées / GPS d'une vidéo uploadée (ffprobe)."""
+    data = file.file.read()
+    return osint.video_meta(data, file.filename or "")
+
+
+# ───────────────────────── surveillance ─────────────────────────
+@app.post("/api/watch/add")
+def api_watch_add(req: WatchAddReq) -> dict:
+    return {"ok": True, "entry": db.watch_add(req.kind, req.value.strip().lower(), req.label.strip())}
+
+
+@app.get("/api/watch/list")
+def api_watch_list() -> dict:
+    return {"ok": True, "entries": db.watch_list()}
+
+
+@app.post("/api/watch/remove")
+def api_watch_remove(req: WatchIdReq) -> dict:
+    return {"ok": db.watch_remove(req.id)}
+
+
+@app.post("/api/watch/check")
+async def api_watch_check(req: WatchIdReq) -> dict:
+    return await osint.watch_check(req.id)
+
+
+@app.post("/api/watch/check-all")
+async def api_watch_check_all() -> dict:
+    return await osint.watch_check_all()
+
+
+# ───────────────────────── réglages / KB ─────────────────────────
+@app.get("/api/settings")
+def api_get_settings() -> dict:
+    """État des réglages — ne renvoie JAMAIS la clé en clair."""
+    k = db.get_setting("hibp_api_key", "")
+    return {"hibp_configured": bool(k)}
+
+
+@app.post("/api/settings")
+def api_set_settings(req: SettingsReq) -> dict:
+    db.set_setting("hibp_api_key", req.hibp_api_key.strip())
+    return {"ok": True, "hibp_configured": bool(req.hibp_api_key.strip())}
+
+
+@app.get("/api/kb")
+def api_kb() -> dict:
+    """Base de connaissances OSINT (fiches de reconnaissance passive)."""
+    return {"count": len(KB_THEMES), "themes": KB_THEMES}
+
+
+@app.get("/")
+def index() -> FileResponse:
+    return FileResponse(str(WEB / "index.html"))
+
+
+app.mount("/", StaticFiles(directory=str(WEB), html=True), name="web")
+
+
+if __name__ == "__main__":
+    import os
+    import uvicorn
+
+    uvicorn.run("app.main:app", host=os.getenv("OSINT_HOST", "127.0.0.1"),
+                port=int(os.getenv("OSINT_PORT", "8800")), reload=False)

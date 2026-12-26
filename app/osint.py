@@ -1,0 +1,810 @@
+"""Module OSINT — investigation en sources ouvertes.
+
+Trois volets :
+  1. PERSONNE  : pseudo / email / nom / téléphone / domaine → vérification de présence
+     sur des dizaines de plateformes + requêtes (dorks) prêtes à l'emploi.
+  2. PHOTO     : extraction des métadonnées (EXIF), géolocalisation GPS, appareil,
+     date, logiciel, miniature cachée, données ajoutées après l'image (stégano).
+  3. FUITES    : exposition sur le dark web via sources *gratuites* de breach-intel
+     (XposedOrNot, HIBP Pwned Passwords en k-anonymat) — quels sites compromis,
+     quels identifiants changer en urgence.
+
+Cadre : usage d'investigation AUTORISÉE (consentement, mandat, périmètre). Sources
+publiques uniquement. Aucun scraping de marketplace illégale. Le mot de passe testé
+n'est JAMAIS transmis (seul un préfixe de hash SHA-1 l'est — modèle k-anonymat HIBP).
+"""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+
+UA = {"User-Agent": "Mozilla/5.0 (RedOps OSINT; authorized investigation)"}
+
+# ───────────────────────── 1. PERSONNE : plateformes & dorks ─────────────────────────
+# name -> (url template {u}, catégorie). Vérification de présence par pseudo.
+PLATFORMS = {
+    "GitHub": ("https://github.com/{u}", "dev"),
+    "GitLab": ("https://gitlab.com/{u}", "dev"),
+    "Reddit": ("https://www.reddit.com/user/{u}", "forum"),
+    "X (Twitter)": ("https://x.com/{u}", "social"),
+    "Instagram": ("https://www.instagram.com/{u}/", "social"),
+    "TikTok": ("https://www.tiktok.com/@{u}", "social"),
+    "YouTube": ("https://www.youtube.com/@{u}", "social"),
+    "Twitch": ("https://www.twitch.tv/{u}", "stream"),
+    "Facebook": ("https://www.facebook.com/{u}", "social"),
+    "Pinterest": ("https://www.pinterest.com/{u}/", "social"),
+    "Medium": ("https://medium.com/@{u}", "blog"),
+    "Steam": ("https://steamcommunity.com/id/{u}", "gaming"),
+    "Telegram": ("https://t.me/{u}", "messaging"),
+    "Keybase": ("https://keybase.io/{u}", "dev"),
+    "Spotify": ("https://open.spotify.com/user/{u}", "music"),
+    "SoundCloud": ("https://soundcloud.com/{u}", "music"),
+    "Patreon": ("https://www.patreon.com/{u}", "social"),
+    "DeviantArt": ("https://www.deviantart.com/{u}", "art"),
+    "Vimeo": ("https://vimeo.com/{u}", "video"),
+    "Flickr": ("https://www.flickr.com/people/{u}", "photo"),
+    "Dribbble": ("https://dribbble.com/{u}", "design"),
+    "Behance": ("https://www.behance.net/{u}", "design"),
+    "HackerNews": ("https://news.ycombinator.com/user?id={u}", "forum"),
+    "ProductHunt": ("https://www.producthunt.com/@{u}", "startup"),
+    "Gravatar": ("https://gravatar.com/{u}", "identity"),
+}
+
+# Statuts HTTP considérés comme "profil existant" par défaut (200), sinon absent.
+_EXISTS_OK = {200}
+
+
+def _dork(engine: str, q: str) -> str:
+    base = {"google": "https://www.google.com/search?q=",
+            "bing": "https://www.bing.com/search?q=",
+            "duck": "https://duckduckgo.com/?q="}[engine]
+    return base + urllib.parse.quote(q)
+
+
+def person_sources(username: str = "", email: str = "", name: str = "",
+                   phone: str = "", domain: str = "") -> dict:
+    """Construit les liens/dorks OSINT (sans requête réseau)."""
+    out: dict = {"platforms": [], "dorks": [], "breach_links": []}
+
+    if username:
+        for site, (tpl, cat) in PLATFORMS.items():
+            out["platforms"].append({"site": site, "category": cat, "url": tpl.format(u=urllib.parse.quote(username))})
+        out["dorks"].append({"label": f"Pseudo « {username} » (Google)", "url": _dork("google", f'"{username}"')})
+
+    if name:
+        q = f'"{name}"'
+        out["dorks"] += [
+            {"label": "Nom exact (Google)", "url": _dork("google", q)},
+            {"label": "Nom + LinkedIn", "url": _dork("google", f'{q} site:linkedin.com')},
+            {"label": "Nom + réseaux (FB/IG/X)", "url": _dork("google", f'{q} (site:facebook.com OR site:instagram.com OR site:x.com)')},
+            {"label": "Nom + CV / PDF", "url": _dork("google", f'{q} (CV OR resume) filetype:pdf')},
+            {"label": "Nom + documents divulgués", "url": _dork("google", f'{q} (filetype:pdf OR filetype:xlsx OR filetype:docx)')},
+            {"label": "Nom (Bing)", "url": _dork("bing", q)},
+        ]
+    if email:
+        out["dorks"] += [
+            {"label": "Email exact (Google)", "url": _dork("google", f'"{email}"')},
+            {"label": "Email + pastebin/fuites", "url": _dork("google", f'"{email}" (site:pastebin.com OR site:ghostbin.com OR "leak")')},
+            {"label": "Gravatar (profil lié à l'email)", "url": "https://gravatar.com/" + hashlib.md5(email.strip().lower().encode()).hexdigest()},
+        ]
+        out["breach_links"] += [
+            {"label": "HaveIBeenPwned", "url": "https://haveibeenpwned.com/account/" + urllib.parse.quote(email)},
+            {"label": "XposedOrNot", "url": "https://xposedornot.com/analytics?email=" + urllib.parse.quote(email)},
+            {"label": "Intelligence X", "url": "https://intelx.io/?s=" + urllib.parse.quote(email)},
+        ]
+    if phone:
+        p = phone.strip()
+        out["dorks"] += [
+            {"label": "Téléphone exact (Google)", "url": _dork("google", f'"{p}"')},
+            {"label": "Téléphone (variantes)", "url": _dork("google", f'"{p}" OR "{p.replace(" ", "")}"')},
+            {"label": "Truecaller", "url": "https://www.truecaller.com/search/fr/" + urllib.parse.quote(p)},
+        ]
+    if domain:
+        d = domain.strip()
+        out["dorks"] += [
+            {"label": "Emails du domaine (Google)", "url": _dork("google", f'"@{d}"')},
+            {"label": "Fichiers exposés du domaine", "url": _dork("google", f'site:{d} (filetype:pdf OR filetype:xlsx OR filetype:docx OR filetype:env)')},
+            {"label": "Sous-domaines (crt.sh)", "url": "https://crt.sh/?q=%25." + urllib.parse.quote(d)},
+            {"label": "Wayback Machine", "url": "https://web.archive.org/web/*/" + urllib.parse.quote(d) + "/*"},
+        ]
+        out["breach_links"].append({"label": "HIBP — domaine", "url": "https://haveibeenpwned.com/DomainSearch"})
+    return out
+
+
+def _probe(site: str, cat: str, url: str) -> dict:
+    try:
+        req = urllib.request.Request(url, headers=UA, method="GET")
+        with urllib.request.urlopen(req, timeout=7) as r:
+            code = r.status
+        exists = code in _EXISTS_OK
+    except urllib.error.HTTPError as e:
+        code, exists = e.code, e.code in _EXISTS_OK
+    except Exception:
+        return {"site": site, "category": cat, "url": url, "status": "non vérifiable", "exists": None}
+    return {"site": site, "category": cat, "url": url,
+            "status": "présent" if exists else "absent", "exists": exists}
+
+
+async def check_usernames(username: str, limit: int = 30) -> list[dict]:
+    """Vérifie la présence du pseudo sur les plateformes (best-effort, live)."""
+    items = list(PLATFORMS.items())[:limit]
+    tasks = [asyncio.to_thread(_probe, s, cat, tpl.format(u=urllib.parse.quote(username)))
+             for s, (tpl, cat) in items]
+    return await asyncio.gather(*tasks)
+
+
+# ───────────────────────── 2. PHOTO : métadonnées / EXIF / GPS ─────────────────────────
+def _dms_to_deg(dms, ref) -> float | None:
+    try:
+        d = float(dms[0]); m = float(dms[1]); s = float(dms[2])
+        val = d + m / 60.0 + s / 3600.0
+        if ref in ("S", "W"):
+            val = -val
+        return round(val, 6)
+    except Exception:
+        return None
+
+
+def photo_meta(data: bytes, filename: str = "") -> dict:
+    from PIL import Image, ExifTags
+
+    out: dict = {"filename": filename, "size_bytes": len(data), "findings": [],
+                 "exif": {}, "gps": None, "warnings": []}
+    try:
+        img = Image.open(io.BytesIO(data))
+    except Exception as e:
+        out["warnings"].append(f"Image illisible : {e}")
+        return out
+    out["format"] = img.format
+    out["dimensions"] = f"{img.width}×{img.height}"
+
+    exif = None
+    try:
+        exif = img._getexif()
+    except Exception:
+        exif = None
+    gps_raw = {}
+    if exif:
+        tagmap = {ExifTags.TAGS.get(k, k): v for k, v in exif.items()}
+        for key in ("Make", "Model", "DateTimeOriginal", "DateTime", "Software",
+                    "LensModel", "Artist", "Copyright", "ImageDescription",
+                    "HostComputer", "SerialNumber", "BodySerialNumber"):
+            if tagmap.get(key):
+                out["exif"][key] = str(tagmap[key]).strip("\x00 ")
+        gi = tagmap.get("GPSInfo")
+        if gi:
+            gps_raw = {ExifTags.GPSTAGS.get(k, k): v for k, v in gi.items()}
+
+    # GPS -> décimal + lien carte
+    if gps_raw:
+        lat = _dms_to_deg(gps_raw.get("GPSLatitude"), gps_raw.get("GPSLatitudeRef"))
+        lon = _dms_to_deg(gps_raw.get("GPSLongitude"), gps_raw.get("GPSLongitudeRef"))
+        if lat is not None and lon is not None:
+            out["gps"] = {
+                "lat": lat, "lon": lon,
+                "maps": f"https://www.google.com/maps?q={lat},{lon}",
+                "osm": f"https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=17/{lat}/{lon}",
+                "altitude": str(gps_raw.get("GPSAltitude")) if gps_raw.get("GPSAltitude") else None,
+            }
+            out["findings"].append({"severity": "high", "label": "Géolocalisation GPS présente",
+                                    "detail": f"{lat}, {lon} — localisation exacte de la prise de vue."})
+
+    if out["exif"].get("Make") or out["exif"].get("Model"):
+        out["findings"].append({"severity": "medium", "label": "Appareil identifié",
+                                "detail": f"{out['exif'].get('Make','')} {out['exif'].get('Model','')}".strip()})
+    for k in ("SerialNumber", "BodySerialNumber"):
+        if out["exif"].get(k):
+            out["findings"].append({"severity": "medium", "label": "Numéro de série de l'appareil",
+                                    "detail": out["exif"][k]})
+    if out["exif"].get("DateTimeOriginal") or out["exif"].get("DateTime"):
+        out["findings"].append({"severity": "low", "label": "Horodatage de la prise de vue",
+                                "detail": out["exif"].get("DateTimeOriginal") or out["exif"].get("DateTime")})
+    if out["exif"].get("Software"):
+        out["findings"].append({"severity": "low", "label": "Logiciel d'édition",
+                                "detail": out["exif"]["Software"]})
+    for k in ("Artist", "Copyright", "ImageDescription"):
+        if out["exif"].get(k):
+            out["findings"].append({"severity": "low", "label": f"Métadonnée {k}", "detail": out["exif"][k]})
+
+    # miniature EXIF intégrée (parfois = image AVANT recadrage/retouche)
+    try:
+        ex = img.getexif()
+        ifd1 = ex.get_ifd(0x0201) if hasattr(ex, "get_ifd") else {}
+        if ifd1:
+            out["findings"].append({"severity": "medium", "label": "Miniature EXIF intégrée",
+                                    "detail": "Une vignette est stockée dans l'EXIF — elle peut révéler "
+                                              "l'image AVANT recadrage/retouche."})
+    except Exception:
+        pass
+
+    # données ajoutées après la fin du fichier image (indice de stéganographie)
+    trailing = _trailing_data(data, img.format)
+    if trailing > 64:
+        out["findings"].append({"severity": "medium", "label": "Données après la fin de l'image",
+                                "detail": f"{trailing} octets supplémentaires après le marqueur de fin "
+                                          f"(archive cachée / stéganographie possible)."})
+
+    # métadonnées XMP / IPTC / commentaires + extraction d'emails/URLs
+    blob = data.decode("latin-1", "ignore")
+    xmp = "<x:xmpmeta" in blob or "<?xpacket" in blob
+    if xmp:
+        out["findings"].append({"severity": "low", "label": "Métadonnées XMP présentes", "detail": "Bloc XMP détecté (auteur, outils, GPS parfois dupliqué)."})
+    emails = sorted(set(re.findall(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", blob)))[:10]
+    urls = sorted(set(re.findall(r"https?://[^\s\"'<>]{6,}", blob)))[:10]
+    if emails:
+        out["findings"].append({"severity": "medium", "label": "Email(s) dans les métadonnées", "detail": ", ".join(emails)})
+    if urls:
+        out["findings"].append({"severity": "low", "label": "URL(s) dans les métadonnées", "detail": ", ".join(urls[:5])})
+
+    if not out["findings"]:
+        out["findings"].append({"severity": "info", "label": "Aucune métadonnée sensible",
+                                "detail": "Image probablement nettoyée (réseaux sociaux strippent souvent l'EXIF)."})
+
+    # boîte à outils "détective" : géoloc par le contenu + chronolocalisation
+    out["detective"] = _detective(out.get("gps"), out["exif"])
+    return out
+
+
+def _detective(gps: dict | None, exif: dict) -> dict:
+    """Pistes d'investigation visuelle : recherche d'image inversée, soleil, cartes."""
+    d: dict = {"reverse_search": [], "sun": [], "maps": [], "note": ""}
+    # recherche d'image inversée — y déposer la photo (géoloc par repères/visages)
+    d["reverse_search"] = [
+        {"label": "Yandex Images (meilleur pour lieux/visages)", "url": "https://yandex.com/images/"},
+        {"label": "Google Lens", "url": "https://lens.google.com/"},
+        {"label": "Bing Visual Search", "url": "https://www.bing.com/visualsearch"},
+        {"label": "TinEye", "url": "https://tineye.com/"},
+    ]
+    # date de prise de vue -> chronolocalisation via position du soleil
+    date = exif.get("DateTimeOriginal") or exif.get("DateTime") or ""
+    day = ""
+    m = re.match(r"(\d{4})[:-](\d{2})[:-](\d{2})", date)
+    if m:
+        day = f"{m.group(1)}.{m.group(2)}.{m.group(3)}"
+    if gps:
+        lat, lon = gps["lat"], gps["lon"]
+        suncalc = f"https://www.suncalc.org/#/{lat},{lon},15"
+        if day:
+            suncalc += f"/{day}/"
+        d["sun"].append({"label": "SunCalc — position du soleil / ombres" + (f" ({day})" if day else ""), "url": suncalc})
+        d["maps"] = [
+            {"label": "Google Street View", "url": f"https://www.google.com/maps/@?api=1&map_action=pano&viewpoint={lat},{lon}"},
+            {"label": "Mapillary (photos de rue)", "url": f"https://www.mapillary.com/app/?lat={lat}&lng={lon}&z=17"},
+            {"label": "OSM — éléments alentour", "url": f"https://www.openstreetmap.org/#map=18/{lat}/{lon}"},
+            {"label": "Overpass Turbo (requête OSM)", "url": "https://overpass-turbo.eu/"},
+        ]
+        d["note"] = ("GPS présent : localisation exacte connue. Utilise la recherche inversée pour "
+                     "confirmer visuellement, Street View/Mapillary pour l'environnement, SunCalc pour "
+                     "recouper l'heure via les ombres.")
+    else:
+        if day:
+            d["sun"].append({"label": f"SunCalc — chronolocalisation ({day})", "url": "https://www.suncalc.org/"})
+        d["note"] = ("Pas de GPS : géolocalise par le CONTENU — recherche d'image inversée (Yandex d'abord), "
+                     "repères (enseignes, plaques, langue, végétation, architecture), puis ombres + SunCalc "
+                     "pour recouper date/heure/latitude. Démarche détective, manuelle.")
+    return d
+
+
+def _trailing_data(data: bytes, fmt: str | None) -> int:
+    """Octets présents après le marqueur de fin du format (JPEG/PNG)."""
+    try:
+        if fmt == "JPEG":
+            end = data.rfind(b"\xff\xd9")
+            return len(data) - (end + 2) if end != -1 else 0
+        if fmt == "PNG":
+            end = data.rfind(b"IEND")
+            return len(data) - (end + 8) if end != -1 else 0
+    except Exception:
+        pass
+    return 0
+
+
+# ───────────────────────── 3. FUITES / DARK WEB (sources gratuites) ─────────────────────────
+def password_pwned(password: str) -> dict:
+    """HIBP Pwned Passwords en k-anonymat : le mot de passe n'est JAMAIS envoyé.
+    On n'envoie que les 5 premiers caractères du hash SHA-1."""
+    sha1 = hashlib.sha1(password.encode("utf-8")).hexdigest().upper()
+    prefix, suffix = sha1[:5], sha1[5:]
+    url = f"https://api.pwnedpasswords.com/range/{prefix}"
+    try:
+        req = urllib.request.Request(url, headers={**UA, "Add-Padding": "true"})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            body = r.read().decode("utf-8", "replace")
+    except Exception as e:
+        return {"checked": False, "error": f"Service injoignable ({e}). Hôte : api.pwnedpasswords.com"}
+    count = 0
+    for line in body.splitlines():
+        parts = line.strip().split(":")
+        if len(parts) == 2 and parts[0] == suffix:
+            count = int(parts[1])
+            break
+    return {"checked": True, "pwned": count > 0, "count": count,
+            "verdict": ("Mot de passe compromis — à ne plus jamais utiliser." if count > 0
+                        else "Non trouvé dans les fuites connues (ne garantit pas qu'il soit sûr).")}
+
+
+def _http_json(url: str, timeout: int = 10):
+    """GET JSON. Renvoie (data, status). Un 404 n'est PAS une panne : il signifie
+    'aucune fuite' côté XposedOrNot — on le remonte comme un résultat vide."""
+    req = urllib.request.Request(url, headers=UA)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8", "replace")), r.status
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return {}, 404  # email absent des fuites connues
+        body = ""
+        try:
+            body = e.read().decode("utf-8", "replace")
+        except Exception:
+            pass
+        try:
+            return json.loads(body), e.code
+        except Exception:
+            raise
+
+
+def _xon_catalog() -> dict[str, dict]:
+    """Catalogue XposedOrNot (nom -> détails) pour enrichir les noms simples."""
+    try:
+        data, _ = _http_json("https://api.xposedornot.com/v1/breaches", timeout=12)
+        out = {}
+        for b in (data.get("exposedBreaches") or data.get("breaches") or []):
+            name = b.get("breachID") or b.get("breach") or b.get("name") or ""
+            if name:
+                out[name.lower()] = b
+        return out
+    except Exception:
+        return {}
+
+
+def _pw_exposed(classes: str) -> bool:
+    return "password" in str(classes).lower()
+
+
+def _collect_xon(email: str) -> list[dict]:
+    """Source 1 : XposedOrNot (gratuit, sans clé). Analytique puis repli check-email."""
+    eq = urllib.parse.quote(email)
+    data, _ = _http_json("https://api.xposedornot.com/v1/breach-analytics?email=" + eq, timeout=12)
+    details = (((data or {}).get("ExposedBreaches") or {}).get("breaches_details")) or []
+    out = []
+    for b in details:
+        classes = b.get("xposed_data", "") or ""
+        out.append({
+            "name": b.get("breach", ""), "date": b.get("xposed_date", ""),
+            "records": b.get("xposed_records", ""), "data": classes.replace(";", ", "),
+            "domain": b.get("domain", ""), "password_exposed": _pw_exposed(classes),
+            "source": "XposedOrNot",
+        })
+    if not out:
+        simple, _ = _http_json("https://api.xposedornot.com/v1/check-email/" + eq, timeout=10)
+        raw = (simple or {}).get("breaches") or []
+        names = raw[0] if (raw and isinstance(raw[0], list)) else \
+            [x if isinstance(x, str) else x.get("breach", "") for x in raw]
+        if names:
+            cat = _xon_catalog()
+            for n in names:
+                c = cat.get(str(n).lower(), {})
+                classes = c.get("xposedData") or c.get("xposed_data") or ""
+                out.append({
+                    "name": n, "date": str(c.get("xposedDate") or c.get("breachedDate") or "")[:10],
+                    "records": c.get("xposedRecords") or c.get("xposed_records") or "",
+                    "data": str(classes).replace(";", ", "), "domain": c.get("domain", ""),
+                    "password_exposed": _pw_exposed(classes), "source": "XposedOrNot",
+                })
+    return out
+
+
+def _collect_hibp(email: str, key: str) -> list[dict]:
+    """Source 2 : HaveIBeenPwned API v3 (référence, nécessite une clé). 404 = aucune fuite."""
+    url = ("https://haveibeenpwned.com/api/v3/breachedaccount/"
+           + urllib.parse.quote(email) + "?truncateResponse=false")
+    req = urllib.request.Request(url, headers={**UA, "hibp-api-key": key})
+    try:
+        with urllib.request.urlopen(req, timeout=12) as r:
+            arr = json.loads(r.read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return []
+        if e.code == 401:
+            raise RuntimeError("clé HIBP invalide (401)")
+        if e.code == 429:
+            raise RuntimeError("limite de requêtes HIBP atteinte (429), réessaie dans ~10 s")
+        raise
+    out = []
+    for b in arr or []:
+        classes = ", ".join(b.get("DataClasses", []) or [])
+        out.append({
+            "name": b.get("Title") or b.get("Name", ""), "date": b.get("BreachDate", ""),
+            "records": b.get("PwnCount", ""), "data": classes, "domain": b.get("Domain", ""),
+            "password_exposed": _pw_exposed(classes), "source": "HaveIBeenPwned",
+        })
+    return out
+
+
+def _merge_breaches(email: str, sources_data: list[list[dict]], sources: list[str],
+                    errors: list[str]) -> dict:
+    merged: dict[str, dict] = {}
+    for lst in sources_data:
+        for b in lst:
+            k = (b.get("name") or "").strip().lower()
+            if not k:
+                continue
+            if k in merged:
+                # complète les champs manquants + concatène les sources
+                for f in ("date", "records", "data", "domain"):
+                    if not merged[k].get(f) and b.get(f):
+                        merged[k][f] = b[f]
+                merged[k]["password_exposed"] = merged[k]["password_exposed"] or b["password_exposed"]
+                if b["source"] not in merged[k]["source"]:
+                    merged[k]["source"] += " + " + b["source"]
+            else:
+                merged[k] = dict(b)
+    breaches = sorted(merged.values(), key=lambda x: str(x.get("date", "")), reverse=True)
+    urgent = sorted({b["name"] for b in breaches if b["password_exposed"]})
+    return {"checked": True, "email": email, "count": len(breaches), "breaches": breaches,
+            "urgent_change": urgent, "sources": sources, "source_errors": errors}
+
+
+async def email_breaches(email: str) -> dict:
+    """Fuites associées à un email, fusionnées depuis plusieurs sources.
+    XposedOrNot (gratuit) + HaveIBeenPwned si une clé API est configurée.
+    Tout s'affiche dans l'app ; un 404 = aucune fuite (pas une erreur)."""
+    from . import db
+    hibp_key = db.get_setting("hibp_api_key", "").strip()
+
+    sources_data: list[list[dict]] = []
+    sources: list[str] = []
+    errors: list[str] = []
+
+    # Source gratuite
+    try:
+        sources_data.append(await asyncio.to_thread(_collect_xon, email))
+        sources.append("XposedOrNot")
+    except Exception as e:
+        errors.append(f"XposedOrNot injoignable ({e})")
+
+    # Source de référence (si clé configurée)
+    if hibp_key:
+        try:
+            sources_data.append(await asyncio.to_thread(_collect_hibp, email, hibp_key))
+            sources.append("HaveIBeenPwned")
+        except Exception as e:
+            errors.append(f"HaveIBeenPwned : {e}")
+
+    if not sources:  # aucune source n'a répondu
+        return {"checked": False,
+                "error": "Aucune source de fuites joignable. " + " · ".join(errors),
+                "hibp_configured": bool(hibp_key)}
+
+    res = _merge_breaches(email, sources_data, sources, errors)
+    res["hibp_configured"] = bool(hibp_key)
+    if not hibp_key:
+        res["hibp_hint"] = ("Couverture partielle : ajoute une clé API HaveIBeenPwned "
+                            "dans ⚙ Réglages pour la source de référence.")
+    return res
+
+
+# ───────────────────── 3b. INTEL DOMAINE / IP via APIs gratuites (sans clé) ─────────────────────
+def _http_text(url: str, timeout: int = 12) -> str:
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def _resolve(host: str) -> list[str]:
+    import socket
+    try:
+        return sorted({ai[4][0] for ai in socket.getaddrinfo(host, None)})
+    except Exception:
+        return []
+
+
+def _shodan_internetdb(ip: str) -> dict:
+    """Shodan InternetDB : GRATUIT, sans clé. Ports ouverts, CPE, CVE connues, hostnames."""
+    try:
+        data, status = _http_json("https://internetdb.shodan.io/" + urllib.parse.quote(ip), timeout=10)
+        if status == 404:
+            return {"ip": ip, "ports": [], "vulns": [], "hostnames": [], "cpes": [], "tags": []}
+        return {
+            "ip": ip,
+            "ports": data.get("ports", []) or [],
+            "vulns": data.get("vulns", []) or [],
+            "hostnames": data.get("hostnames", []) or [],
+            "cpes": data.get("cpes", []) or [],
+            "tags": data.get("tags", []) or [],
+        }
+    except Exception as e:
+        return {"ip": ip, "error": str(e)}
+
+
+def _rdap(kind: str, value: str) -> dict:
+    """RDAP (officiel, gratuit, sans clé) : enregistrement domaine ou IP."""
+    try:
+        data, _ = _http_json(f"https://rdap.org/{kind}/" + urllib.parse.quote(value), timeout=12)
+        out = {"handle": data.get("handle", ""), "name": data.get("name", ""), "entities": []}
+        # dates
+        for ev in data.get("events", []) or []:
+            if ev.get("eventAction") in ("registration", "last changed", "expiration"):
+                out[ev["eventAction"].replace(" ", "_")] = ev.get("eventDate", "")
+        # organisations / registrar
+        for ent in data.get("entities", []) or []:
+            roles = ",".join(ent.get("roles", []) or [])
+            name = ent.get("handle", "")
+            try:
+                for item in ent.get("vcardArray", [None, []])[1]:
+                    if item and item[0] == "fn":
+                        name = item[3]
+            except Exception:
+                pass
+            out["entities"].append({"roles": roles, "name": name})
+        out["status"] = data.get("status", [])
+        return out
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def ip_intel(ip: str) -> dict:
+    """Tout sur une IP, en vrai, dans l'app : CVE connues (Shodan InternetDB) + RDAP."""
+    sdb = _shodan_internetdb(ip)
+    rdap = _rdap("ip", ip)
+    exploitable = []
+    if sdb.get("ports"):
+        exploitable.append({"action": "nuclei-web", "arg": ip,
+                            "label": f"Scanner les CVE sur {ip} (nuclei)"})
+    return {"checked": True, "ip": ip, "shodan": sdb, "rdap": rdap,
+            "sources": ["Shodan InternetDB", "RDAP"], "exploitable": exploitable}
+
+
+def _crtsh_subs(domain: str) -> list[str]:
+    try:
+        txt = _http_text("https://crt.sh/?q=%25." + urllib.parse.quote(domain) + "&output=json", 15)
+        rows = json.loads(txt)
+        subs = set()
+        for row in rows:
+            for n in str(row.get("name_value", "")).splitlines():
+                n = n.strip().lstrip("*.").lower()
+                if n.endswith(domain) and "@" not in n:
+                    subs.add(n)
+        return sorted(subs)
+    except Exception:
+        return []
+
+
+def _hackertarget_subs(domain: str) -> list[str]:
+    try:
+        txt = _http_text("https://api.hackertarget.com/hostsearch/?q=" + urllib.parse.quote(domain), 12)
+        if "API count exceeded" in txt or "error" in txt.lower():
+            return []
+        subs = set()
+        for line in txt.splitlines():
+            host = line.split(",")[0].strip().lower()
+            if host.endswith(domain):
+                subs.add(host)
+        return sorted(subs)
+    except Exception:
+        return []
+
+
+async def domain_intel(domain: str) -> dict:
+    """Reconnaissance de domaine, en vrai, dans l'app : sous-domaines (crt.sh +
+    HackerTarget), résolution DNS, whois (RDAP). Chaque hôte résolu devient une cible."""
+    domain = domain.strip().lower().lstrip(".")
+    crt, ht = await asyncio.gather(
+        asyncio.to_thread(_crtsh_subs, domain),
+        asyncio.to_thread(_hackertarget_subs, domain),
+    )
+    subs = sorted(set(crt) | set(ht) | {domain})
+
+    # résolution DNS (concurrente, bornée)
+    sem = asyncio.Semaphore(40)
+
+    async def _res(h):
+        async with sem:
+            return h, await asyncio.to_thread(_resolve, h)
+
+    resolved = await asyncio.gather(*[_res(h) for h in subs[:120]])
+    hosts = [{"host": h, "ips": ips} for h, ips in resolved if ips]
+    all_ips = sorted({ip for _, ips in resolved for ip in ips})
+
+    rdap = await asyncio.to_thread(_rdap, "domain", domain)
+
+    exploitable = [{"action": "subfinder", "arg": domain, "label": f"Énumération passive subfinder sur {domain}"}]
+    for h in hosts[:50]:
+        exploitable.append({"action": "launch-offensive", "arg": h["ips"][0],
+                            "label": f"Lancer l'offensive sur {h['host']} ({h['ips'][0]})"})
+
+    sources = []
+    if crt: sources.append("crt.sh")
+    if ht: sources.append("HackerTarget")
+    sources += ["DNS", "RDAP"]
+
+    return {"checked": True, "domain": domain, "sub_count": len(subs),
+            "resolved_count": len(hosts), "hosts": hosts, "ips": all_ips,
+            "rdap": rdap, "exploitable": exploitable, "sources": sources}
+
+
+# ───────────────────────── 4. VIDÉO : métadonnées / GPS (ffprobe) ─────────────────────────
+def video_available() -> bool:
+    return shutil.which("ffprobe") is not None
+
+
+def _iso6709(s: str | None):
+    """Parse une position ISO6709 (ex. '+48.8583+002.2945/') -> (lat, lon)."""
+    if not s:
+        return None
+    nums = re.findall(r"[+-]\d+(?:\.\d+)?", s)
+    if len(nums) >= 2:
+        try:
+            return float(nums[0]), float(nums[1])
+        except ValueError:
+            return None
+    return None
+
+
+def video_meta(data: bytes, filename: str) -> dict:
+    """Métadonnées d'une vidéo uploadée : durée, appareil, date, GPS + pistes détective."""
+    out: dict = {"filename": filename or "video", "size_bytes": len(data), "findings": [], "meta": {}}
+    if not video_available():
+        out["findings"].append({"severity": "info", "label": "ffprobe absent",
+                                "detail": "Installe ffmpeg pour l'analyse vidéo (le lanceur peut le faire)."})
+        return out
+    tf = tempfile.NamedTemporaryFile(suffix="_" + os.path.basename(filename or "vid"), delete=False)
+    try:
+        tf.write(data); tf.flush(); tf.close()
+        r = subprocess.run(
+            ["ffprobe", "-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", tf.name],
+            capture_output=True, timeout=30,
+        )
+        info = json.loads(r.stdout or b"{}")
+    except Exception as exc:
+        out["findings"].append({"severity": "info", "label": "Lecture impossible", "detail": str(exc)})
+        info = {}
+    finally:
+        try:
+            os.unlink(tf.name)
+        except OSError:
+            pass
+
+    fmt = info.get("format", {}) or {}
+    tags = {k.lower(): v for k, v in (fmt.get("tags") or {}).items()}
+    streams = info.get("streams", []) or []
+    v = next((s for s in streams if s.get("codec_type") == "video"), {})
+    a = next((s for s in streams if s.get("codec_type") == "audio"), None)
+    vtags = {k.lower(): val for k, val in (v.get("tags") or {}).items()}
+
+    try:
+        dur = float(fmt.get("duration", 0))
+        dur_s = f"{int(dur // 60)}m{int(dur % 60):02d}s"
+    except (TypeError, ValueError):
+        dur_s = "—"
+    out["meta"] = {
+        "duration": dur_s, "format": fmt.get("format_long_name", ""),
+        "resolution": f"{v.get('width')}×{v.get('height')}" if v.get("width") else "",
+        "codec": v.get("codec_name", ""), "has_audio": bool(a),
+    }
+
+    ct = tags.get("creation_time") or vtags.get("creation_time")
+    if ct:
+        out["findings"].append({"severity": "medium", "label": "Date de création", "detail": ct})
+    make = tags.get("com.apple.quicktime.make") or tags.get("make")
+    model = tags.get("com.apple.quicktime.model") or tags.get("model")
+    if make or model:
+        out["findings"].append({"severity": "medium", "label": "Appareil",
+                                "detail": " ".join(x for x in (make, model) if x)})
+    sw = tags.get("com.apple.quicktime.software") or tags.get("encoder") or tags.get("handler_name")
+    if sw and sw.lower() not in ("videohandler", "soundhandler"):
+        out["findings"].append({"severity": "low", "label": "Logiciel / encodeur", "detail": sw})
+
+    loc = (tags.get("location") or tags.get("com.apple.quicktime.location.iso6709")
+           or tags.get("location-eng"))
+    gps = _iso6709(loc)
+    if gps:
+        lat, lon = round(gps[0], 6), round(gps[1], 6)
+        out["gps"] = {"lat": lat, "lon": lon,
+                      "maps": f"https://www.google.com/maps?q={lat},{lon}",
+                      "osm": f"https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=16/{lat}/{lon}"}
+        out["findings"].append({"severity": "high", "label": "Géolocalisation GPS",
+                                "detail": f"{lat}, {lon} — lieu de tournage exact."})
+
+    out["audio"] = bool(a)
+    if a:
+        out["findings"].append({"severity": "info", "label": "Piste audio présente",
+                                "detail": "Transcription possible (Whisper) pour « entendre » ce qui est dit — "
+                                          "équivalent exploitable de la lecture labiale."})
+    out["detective"] = _detective(out.get("gps"), {})
+    if not out["findings"]:
+        out["findings"].append({"severity": "info", "label": "Aucune métadonnée sensible",
+                                "detail": "Vidéo probablement ré-encodée / nettoyée."})
+    return out
+
+
+# ───────────────────── 5. SURVEILLANCE D'EXPOSITION (fuites / dark web) ─────────────────────
+# Objectif : prévenir une divulgation. On garde l'empreinte du dernier contrôle et on
+# signale ce qui est NOUVEAU (nouvelle fuite, nouveau port/CVE exposé, nouveau sous-domaine).
+
+def _fp_label(item: str) -> str:
+    """Rend un item d'empreinte lisible pour l'utilisateur."""
+    if ":" not in item:
+        return item
+    k, v = item.split(":", 1)
+    return {"breach": f"Fuite : {v}", "pwd": "Mot de passe exposé en clair/hashé",
+            "port": f"Port exposé : {v}", "cve": f"CVE exposée : {v}",
+            "sub": f"Sous-domaine : {v}"}.get(k, item)
+
+
+async def _collect_fingerprint(kind: str, value: str) -> tuple[list[str], dict]:
+    """Retourne (empreinte triée, résumé affichable) pour une cible surveillée."""
+    kind = kind.lower()
+    if kind == "email":
+        r = await email_breaches(value)
+        fp = []
+        for b in r.get("breaches", []):
+            fp.append("breach:" + (b.get("name") or "").lower())
+            if b.get("password_exposed"):
+                fp.append("pwd:" + (b.get("name") or "").lower())
+        summary = {"checked": r.get("checked"), "count": r.get("count", 0),
+                   "sources": r.get("sources", []), "hibp_configured": r.get("hibp_configured")}
+        return sorted(set(fp)), summary
+    if kind == "domain":
+        r = await domain_intel(value)
+        fp = ["sub:" + h["host"] for h in r.get("hosts", [])]
+        summary = {"checked": r.get("checked"), "sub_count": r.get("sub_count", 0),
+                   "resolved_count": r.get("resolved_count", 0), "sources": r.get("sources", [])}
+        return sorted(set(fp)), summary
+    if kind == "ip":
+        r = await asyncio.to_thread(ip_intel, value)
+        sdb = r.get("shodan", {})
+        fp = ["port:" + str(p) for p in sdb.get("ports", [])] + \
+             ["cve:" + str(v) for v in sdb.get("vulns", [])]
+        summary = {"checked": r.get("checked"), "ports": sdb.get("ports", []),
+                   "vulns": sdb.get("vulns", []), "hostnames": sdb.get("hostnames", [])}
+        return sorted(set(fp)), summary
+    raise ValueError(f"Type de cible inconnu : {kind}")
+
+
+async def watch_check(wid: int) -> dict:
+    """Recontrôle une cible surveillée et calcule les NOUVEAUTÉS depuis le dernier passage."""
+    from . import db
+    import json as _json
+    entry = db.watch_get(wid)
+    if not entry:
+        return {"ok": False, "error": "Cible de surveillance introuvable."}
+    try:
+        fp, summary = await _collect_fingerprint(entry["kind"], entry["value"])
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "id": wid, "error": f"Contrôle impossible : {e}"}
+    try:
+        prev = set(_json.loads(entry.get("last_fingerprint") or "[]"))
+    except Exception:
+        prev = set()
+    cur = set(fp)
+    first = not entry.get("last_check")
+    new_items = sorted(cur - prev)
+    gone_items = sorted(prev - cur)
+    db.watch_update(wid, _json.dumps(fp), _json.dumps(summary))
+    return {"ok": True, "id": wid, "kind": entry["kind"], "value": entry["value"],
+            "label": entry.get("label", ""), "first_check": first,
+            "total": len(cur), "summary": summary,
+            "new": [{"key": i, "label": _fp_label(i)} for i in new_items],
+            "resolved": [{"key": i, "label": _fp_label(i)} for i in gone_items]}
+
+
+async def watch_check_all() -> dict:
+    """Recontrôle toutes les cibles surveillées (séquentiel pour ménager les APIs)."""
+    from . import db
+    results = []
+    for e in db.watch_list():
+        results.append(await watch_check(e["id"]))
+    new_total = sum(len(r.get("new", [])) for r in results if r.get("ok") and not r.get("first_check"))
+    return {"ok": True, "count": len(results), "new_total": new_total, "results": results}

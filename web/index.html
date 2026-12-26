@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OSINT Console</title>
+<link rel="stylesheet" href="/styles.css"/>
+</head>
+<body>
+<header class="top">
+  <div class="brand">🔎 <b>OSINT Console</b> <span id="ver" class="ver"></span></div>
+  <div class="top-actions">
+    <span id="hibp-state" class="pill" title="Clé API HaveIBeenPwned">HIBP : —</span>
+    <button id="settings-btn" class="ghost" title="Réglages">⚙ Réglages</button>
+  </div>
+</header>
+
+<p class="frame">Investigation en <b>sources ouvertes autorisée</b> (consentement / mandat / périmètre).
+Sources publiques et gratuites uniquement. Le mot de passe testé n'est <b>jamais</b> envoyé (k-anonymat HIBP).</p>
+
+<!-- Réglages (clé HIBP) -->
+<div id="settings" class="settings" hidden>
+  <h3>⚙ Clé API HaveIBeenPwned <span class="sub">(optionnelle, améliore la couverture des fuites)</span></h3>
+  <div class="row">
+    <input id="hibp-key" type="password" placeholder="colle ta clé HIBP (stockée en local, jamais renvoyée)" spellcheck="false"/>
+    <button id="hibp-save" class="primary">Enregistrer</button>
+  </div>
+  <p class="sub">La clé reste dans <code>osint.db</code> sur ta machine et n'est jamais exposée par l'API ni versionnée.</p>
+</div>
+
+<!-- Surveillance d'exposition -->
+<section class="watch-panel">
+  <div class="watch-head">
+    <h3>🔔 Surveillance d'exposition <span class="sub">— fuites &amp; dark web, détection de nouveauté</span></h3>
+    <button class="primary" id="watch-checkall">🔄 Tout contrôler</button>
+  </div>
+  <div class="watch-add">
+    <select id="watch-kind">
+      <option value="email">Email</option>
+      <option value="domain">Domaine</option>
+      <option value="ip">IP</option>
+    </select>
+    <input id="watch-value" placeholder="valeur à surveiller (ex. moi@exemple.fr)" spellcheck="false"/>
+    <input id="watch-label" placeholder="étiquette (optionnel)" spellcheck="false"/>
+    <button id="watch-add-btn">➕ Surveiller</button>
+  </div>
+  <div class="sub">Sources : XposedOrNot, HaveIBeenPwned (si clé), Shodan InternetDB, crt.sh, RDAP.</div>
+  <div id="watch-list" class="watch-list"></div>
+</section>
+
+<!-- Outils OSINT -->
+<section class="grid">
+  <!-- Personne -->
+  <div class="card">
+    <h3>👤 Personne</h3>
+    <p class="hint">Pseudo / email / nom / téléphone / domaine → liens &amp; dorks prêts, + vérif de présence en direct.</p>
+    <div class="fields">
+      <input id="p-username" placeholder="pseudo" spellcheck="false"/>
+      <input id="p-email" placeholder="email" spellcheck="false"/>
+      <input id="p-name" placeholder="nom complet" spellcheck="false"/>
+      <input id="p-phone" placeholder="téléphone" spellcheck="false"/>
+      <input id="p-domain" placeholder="domaine" spellcheck="false"/>
+    </div>
+    <div class="btns">
+      <button id="p-go" class="primary">Générer les pistes</button>
+      <button id="p-live" title="Vérifie la présence réelle du pseudo sur les plateformes">🌐 Vérifier le pseudo en direct</button>
+    </div>
+    <div id="p-out" class="out"></div>
+  </div>
+
+  <!-- Fuites email -->
+  <div class="card">
+    <h3>📧 Fuites d'un email</h3>
+    <p class="hint">Quels sites compromis, quels identifiants changer. Sources gratuites.</p>
+    <div class="row">
+      <input id="b-email" placeholder="email à vérifier" spellcheck="false"/>
+      <button id="b-go" class="primary">Vérifier les fuites</button>
+    </div>
+    <div id="b-out" class="out"></div>
+  </div>
+
+  <!-- Mot de passe -->
+  <div class="card">
+    <h3>🔑 Mot de passe compromis ?</h3>
+    <p class="hint">k-anonymat : seuls 5 caractères du hash sont envoyés. Le mot de passe ne quitte jamais ta machine.</p>
+    <div class="row">
+      <input id="pw-val" type="password" placeholder="mot de passe à tester" spellcheck="false"/>
+      <button id="pw-go" class="primary">Tester</button>
+    </div>
+    <div id="pw-out" class="out"></div>
+  </div>
+
+  <!-- Domaine -->
+  <div class="card">
+    <h3>🌐 Domaine</h3>
+    <p class="hint">Sous-domaines (crt.sh + HackerTarget), résolution DNS, whois (RDAP).</p>
+    <div class="row">
+      <input id="d-val" placeholder="exemple.fr" spellcheck="false"/>
+      <button id="d-go" class="primary">Reconnaître</button>
+    </div>
+    <div id="d-out" class="out"></div>
+  </div>
+
+  <!-- IP -->
+  <div class="card">
+    <h3>📡 IP</h3>
+    <p class="hint">Ports ouverts &amp; CVE connues (Shodan InternetDB), RDAP.</p>
+    <div class="row">
+      <input id="i-val" placeholder="1.2.3.4" spellcheck="false"/>
+      <button id="i-go" class="primary">Analyser</button>
+    </div>
+    <div id="i-out" class="out"></div>
+  </div>
+
+  <!-- Photo -->
+  <div class="card">
+    <h3>🖼️ Photo (EXIF / GPS)</h3>
+    <p class="hint">Métadonnées, géolocalisation, appareil, stéganographie possible, pistes détective.</p>
+    <div class="row">
+      <button id="ph-pick" class="primary">Choisir une image</button>
+      <input type="file" id="ph-file" accept="image/*" hidden/>
+      <span id="ph-name" class="fname"></span>
+    </div>
+    <div id="ph-out" class="out"></div>
+  </div>
+
+  <!-- Vidéo -->
+  <div class="card">
+    <h3>🎞️ Vidéo (métadonnées)</h3>
+    <p class="hint">Durée, appareil, date, GPS. Nécessite ffprobe (ffmpeg) côté serveur.</p>
+    <div class="row">
+      <button id="vi-pick" class="primary">Choisir une vidéo</button>
+      <input type="file" id="vi-file" accept="video/*" hidden/>
+      <span id="vi-name" class="fname"></span>
+    </div>
+    <div id="vi-out" class="out"></div>
+  </div>
+</section>
+
+<footer class="foot">OSINT Console — usage autorisé uniquement. <span id="ffprobe-state"></span></footer>
+<script src="/app.js"></script>
+</body>
+</html>

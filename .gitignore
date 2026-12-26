@@ -1,0 +1,10 @@
+# jamais versionner la base (clé HIBP + cibles surveillées) ni secrets
+*.db
+*.ovpn
+.env
+# python
+.venv/
+__pycache__/
+*.pyc
+# outils éventuels
+tools/
