@@ -29,12 +29,14 @@ Installe les outils manquants (git, Python), clone, prépare l'environnement et 
 **Windows (PowerShell)** — installe via winget si besoin :
 
 ```powershell
-if (-not (Get-Command git -ErrorAction SilentlyContinue)) { winget install -e --id Git.Git --accept-source-agreements --accept-package-agreements }
-if (-not (Get-Command python -ErrorAction SilentlyContinue)) { winget install -e --id Python.Python.3.12 --accept-source-agreements --accept-package-agreements }
+if (-not (Get-Command git -EA SilentlyContinue)) { winget install -e --id Git.Git --accept-source-agreements --accept-package-agreements }
+$py = $null; foreach ($c in 'py','python') { & $c --version *>$null 2>$null; if ($LASTEXITCODE -eq 0) { $py = $c; break } }
+if (-not $py) { winget install -e --id Python.Python.3.12 --accept-source-agreements --accept-package-agreements }
 $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
+if (-not $py) { foreach ($c in 'py','python') { & $c --version *>$null 2>$null; if ($LASTEXITCODE -eq 0) { $py = $c; break } }; if (-not $py) { $py = 'python' } }
 if (-not (Test-Path osint-console)) { git clone https://github.com/youcefKNL/osint-console }
 cd osint-console
-if (-not (Test-Path .venv)) { python -m venv .venv; .\.venv\Scripts\python -m pip install -q -r requirements.txt }
+if (-not (Test-Path .venv)) { & $py -m venv .venv; .\.venv\Scripts\python -m pip install -q -r requirements.txt }
 Start-Process http://127.0.0.1:8800
 .\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8800
 ```
