@@ -45,6 +45,13 @@ s'ouvre en aperçu. Le port reste **privé** (visible seulement par toi, authent
 pour un outil OSINT. La base `osint.db` (clé HIBP, cibles) est éphémère : recréée dans le Codespace,
 jamais versionnée. Un Codespace ne tourne que quand il est allumé (heures gratuites limitées/mois).
 
+**Lien direct du front :** le serveur sert le front **et** l'API sur le même port, donc le « lien
+du front » = l'URL du port 8800. Une fois le Codespace lancé : onglet **Ports** → ligne **8800** →
+copie l'**adresse transférée**, de la forme `https://<nom-du-codespace>-8800.app.github.dev/`.
+C'est un lien **privé** (ton login GitHub) et **temporaire** (uniquement tant que le Codespace
+tourne) — il n'existe donc **pas** de lien fixe à écrire ici à l'avance. Pour une URL **publique et
+permanente**, il faut un hébergeur externe (Render, Hugging Face Spaces…), pas GitHub.
+
 ## Pile
 
 FastAPI + SQLite + JS vanilla. Cœur OSINT en stdlib `urllib` (zéro dépendance réseau externe) ;
@@ -53,7 +60,7 @@ seules dépendances : FastAPI/uvicorn (serveur), `python-multipart` (upload), Pi
 ## Clé HaveIBeenPwned (optionnelle)
 
 ⚙ Réglages → colle ta clé. Elle est stockée dans `osint.db` (local) et **jamais** renvoyée par l'API.
-Sans clé, la recherche de fuites utilise XposedOrNot seul (couverture partielle).
+Sans clé, la recherche de fuites utilise XposedOrNot + LeakCheck (gratuits, couverture partielle).
 
 ## Licence / usage
 
