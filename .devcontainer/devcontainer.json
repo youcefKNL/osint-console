@@ -1,0 +1,13 @@
+{
+  "name": "OSINT Console",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "pip install --no-cache-dir -r requirements.txt",
+  "postStartCommand": "nohup python -m uvicorn app.main:app --host 0.0.0.0 --port 8800 > /tmp/osint.log 2>&1 &",
+  "forwardPorts": [8800],
+  "portsAttributes": {
+    "8800": {
+      "label": "OSINT Console",
+      "onAutoForward": "openPreview"
+    }
+  }
+}

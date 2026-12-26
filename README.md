@@ -34,6 +34,17 @@ start.bat
 Puis ouvrir **http://127.0.0.1:8800**. Au premier lancement, un environnement Python est créé et les
 dépendances installées. Variables : `OSINT_HOST`, `OSINT_PORT`, `OSINT_DB`.
 
+### Sur GitHub (Codespaces)
+
+Ouvrir dans un conteneur cloud GitHub, sans rien installer :
+**[Ouvrir dans un Codespace](https://codespaces.new/youcefKNL/osint-console)** (ou bouton vert
+*Code → Codespaces → Create codespace*).
+
+Le `.devcontainer` installe les dépendances et démarre l'app automatiquement ; le port **8800**
+s'ouvre en aperçu. Le port reste **privé** (visible seulement par toi, authentifié) — à garder ainsi
+pour un outil OSINT. La base `osint.db` (clé HIBP, cibles) est éphémère : recréée dans le Codespace,
+jamais versionnée. Un Codespace ne tourne que quand il est allumé (heures gratuites limitées/mois).
+
 ## Pile
 
 FastAPI + SQLite + JS vanilla. Cœur OSINT en stdlib `urllib` (zéro dépendance réseau externe) ;
