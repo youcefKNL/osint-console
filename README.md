@@ -22,17 +22,51 @@ Extraite du module OSINT de RedOps pour être améliorée de façon autonome.
 - **Surveillance d'exposition** — garde l'empreinte du dernier contrôle d'un email/domaine/IP et
   signale ce qui est **nouveau** (nouvelle fuite, nouveau port/CVE, nouveau sous-domaine).
 
-## Lancer
+## Installation (une seule commande à coller dans le terminal)
 
-```bash
-# Linux / macOS
-./start.sh
-# Windows
-start.bat
+Installe les outils manquants (git, Python), clone, prépare l'environnement et démarre. Rien d'autre à faire.
+
+**Windows (PowerShell)** — installe via winget si besoin :
+
+```powershell
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) { winget install -e --id Git.Git --accept-source-agreements --accept-package-agreements }
+if (-not (Get-Command python -ErrorAction SilentlyContinue)) { winget install -e --id Python.Python.3.12 --accept-source-agreements --accept-package-agreements }
+$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
+if (-not (Test-Path osint-console)) { git clone https://github.com/youcefKNL/osint-console }
+cd osint-console
+if (-not (Test-Path .venv)) { python -m venv .venv; .\.venv\Scripts\python -m pip install -q -r requirements.txt }
+Start-Process http://127.0.0.1:8800
+.\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8800
 ```
 
-Puis ouvrir **http://127.0.0.1:8800**. Au premier lancement, un environnement Python est créé et les
-dépendances installées. Variables : `OSINT_HOST`, `OSINT_PORT`, `OSINT_DB`.
+**macOS / Linux (bash)** — installe via Homebrew / apt / dnf / pacman si besoin :
+
+```bash
+has() { command -v "$1" >/dev/null 2>&1; }
+SUDO=""; [ "$(id -u)" -eq 0 ] || SUDO="sudo"
+pkg() {
+  if has brew; then brew install "$@"
+  elif has apt-get; then $SUDO apt-get update -qq && $SUDO apt-get install -y "$@"
+  elif has dnf; then $SUDO dnf install -y "$@"
+  elif has pacman; then $SUDO pacman -Sy --noconfirm "$@"
+  else echo "Installe git + python3 manuellement"; return 1; fi
+}
+has git || pkg git
+has python3 || pkg python3
+[ -d osint-console ] || git clone https://github.com/youcefKNL/osint-console
+cd osint-console
+if [ ! -d .venv ]; then
+  python3 -m venv .venv 2>/dev/null || { pkg python3-venv; python3 -m venv .venv; }
+  ./.venv/bin/python -m pip install -q -r requirements.txt
+fi
+echo "OSINT Console -> http://127.0.0.1:8800 (Ctrl+C pour arreter)"
+./.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8800
+```
+
+Puis ouvrir **http://127.0.0.1:8800**. Déjà cloné ? `start.bat` (Windows) ou `./start.sh` (macOS/Linux)
+suffisent. Variables : `OSINT_HOST`, `OSINT_PORT`, `OSINT_DB`.
+
+> macOS sans Homebrew : installe-le d'abord (https://brew.sh), ou installe Python depuis python.org.
 
 ### Sur GitHub (Codespaces)
 
