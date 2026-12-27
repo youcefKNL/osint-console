@@ -44,6 +44,8 @@ input:focus,select:focus{border-color:var(--accent2)}
 .graph-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
 .graph-legend span{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
 .graph-legend i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.grav{display:flex;gap:12px;align-items:flex-start}
+.grav-av{width:64px;height:64px;border-radius:8px;border:1px solid var(--line);flex:none}
 .watch-res{margin-top:8px;padding:8px;border-radius:6px;font-size:12.5px}
 .watch-res.ok{background:rgba(54,209,122,.1);border:1px solid var(--ok)}
 .watch-res.alert{background:rgba(255,77,94,.12);border:1px solid var(--crit)}

@@ -98,6 +98,12 @@ async def api_breaches(req: EmailReq) -> dict:
     return await osint.email_breaches(req.email.strip())
 
 
+@app.post("/api/osint/gravatar")
+def api_gravatar(req: EmailReq) -> dict:
+    """Profil Gravatar public lié à un email (gratuit, sans clé)."""
+    return osint.gravatar_intel(req.email.strip())
+
+
 @app.post("/api/osint/password")
 def api_password(req: PwdReq) -> dict:
     """Mot de passe compromis ? (HIBP k-anonymat — le mot de passe n'est jamais envoyé)."""

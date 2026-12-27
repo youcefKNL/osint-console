@@ -374,6 +374,29 @@ def _http_json(url: str, timeout: int = 10):
             raise
 
 
+def gravatar_intel(email: str) -> dict:
+    """Profil Gravatar public d'un email (gratuit, sans clé). Les comptes que la personne
+    a liés à son Gravatar sont d'excellents points de rebond OSINT."""
+    h = hashlib.md5(email.strip().lower().encode()).hexdigest()
+    out = {"email": email, "exists": False, "avatar": f"https://gravatar.com/avatar/{h}?s=160",
+           "profile_url": f"https://gravatar.com/{h}", "name": "", "accounts": [], "urls": []}
+    try:
+        data, status = _http_json(f"https://gravatar.com/{h}.json", timeout=8)
+    except Exception:
+        return out
+    if status != 200 or not data:
+        return out
+    entry = (data.get("entry") or [{}])[0]
+    out["exists"] = True
+    out["name"] = str(entry.get("displayName") or (entry.get("name") or {}).get("formatted", "") or "")
+    out["accounts"] = [{"site": a.get("shortname") or a.get("domain", ""), "url": a.get("url", ""),
+                        "username": a.get("username", "")}
+                       for a in (entry.get("accounts") or []) if a.get("url")]
+    out["urls"] = [{"label": u.get("title") or u.get("value", ""), "url": u.get("value", "")}
+                   for u in (entry.get("urls") or []) if u.get("value")]
+    return out
+
+
 def _xon_catalog() -> dict[str, dict]:
     """Catalogue XposedOrNot (nom -> détails) pour enrichir les noms simples."""
     try:

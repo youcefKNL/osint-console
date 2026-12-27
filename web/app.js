@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.3.0";
+const APP_VERSION = "0.4.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -114,6 +114,17 @@ async function runBreach() {
   out.innerHTML = h + `</div>`;
   const eId = G.add("email", email);
   (r.breaches || []).slice(0, 40).forEach((b) => G.link(eId, G.add("breach", b.name)));
+  try {
+    const gv = await postJSON("/api/osint/gravatar", { email });
+    if (gv.exists) {
+      const chips = linkChips([...(gv.accounts || []).map((a) => ({ label: a.site || a.username, url: a.url })), ...(gv.urls || [])]);
+      out.insertAdjacentHTML("beforeend", `<div class="block"><h4>🧑 Gravatar — ${esc(gv.name || "profil public")}</h4>
+        <div class="grav"><img class="grav-av" src="${esc(gv.avatar)}" alt=""/>
+        <div><a href="${esc(gv.profile_url)}" target="_blank" rel="noopener noreferrer">${esc(gv.profile_url)}</a>
+        <div class="chips">${chips}</div></div></div></div>`);
+      (gv.accounts || []).forEach((a) => G.link(eId, G.add("account", a.url, a.site || a.username, a.url)));
+    }
+  } catch (e) {}
 }
 
 /* ───────── Mot de passe ───────── */
