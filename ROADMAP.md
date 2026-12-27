@@ -103,6 +103,8 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
   (même empreinte = même personne sur plusieurs comptes). Piste : clés GPG, idem.
 - ~~**GitLab**~~ — ✅ fait (v0.30.0) : profil GitLab public (nom, bio, localisation) via l'API v4
   (gratuit, sans clé), dans la carte Personne + nœud graphe. Deuxième plateforme de code après GitHub.
+- ~~**Export du graphe en PNG**~~ — ✅ fait (v0.31.0) : bouton « 📷 PNG » qui exporte le graphe
+  d'enquête (canvas vis-network, fond sombre) en image, côté client. Pour archiver un tableau.
 
 ---
 

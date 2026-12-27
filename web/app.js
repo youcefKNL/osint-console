@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.30.0";
+const APP_VERSION = "0.31.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -628,6 +628,17 @@ window.addEventListener("DOMContentLoaded", () => {
   $("ver").textContent = "v" + APP_VERSION;
   G.init();
   $("graph-clear").onclick = () => G.reset();
+  $("graph-png").onclick = () => {
+    const src = $("graph").querySelector("canvas");
+    if (!src) return;
+    const c = document.createElement("canvas");
+    c.width = src.width; c.height = src.height;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#0b1017"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(src, 0, 0);
+    const a = document.createElement("a");
+    a.href = c.toDataURL("image/png"); a.download = "graphe-osint.png"; a.click();
+  };
   $("p-go").onclick = runPerson; $("p-live").onclick = runPersonLive;
   $("b-go").onclick = runBreach; bindEnter("b-email", runBreach);
   $("pw-go").onclick = runPwned; bindEnter("pw-val", runPwned);
