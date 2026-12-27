@@ -96,7 +96,8 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
   génère un rapport Markdown côté client (fuites, GitHub, Gravatar, domaine, comptes). Sans réseau.
 - ~~**Keybase (comptes vérifiés)**~~ — ✅ fait (v0.27.0) : pseudo → comptes liés **prouvés**
   cryptographiquement (Twitter, GitHub, Reddit, HN, sites) via l'API Keybase (gratuit, sans clé),
-  dans la carte Personne (direct) + nœuds graphe. Piste : brancher aussi dans la Fiche personne.
+  dans la carte Personne (direct) + nœuds graphe. ✅ branché aussi dans la **Fiche personne**
+  (v0.28.0) : comptes vérifiés affichés, dans le graphe et dans l'export Markdown.
 
 ---
 

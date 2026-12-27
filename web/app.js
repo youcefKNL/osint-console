@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.27.0";
+const APP_VERSION = "0.28.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -481,6 +481,7 @@ function reportToMarkdown(r) {
     L.push(`## Pseudo ${p.pseudo} — présent sur ${p.present.length} plateforme(s)`);
     p.present.forEach((a) => L.push(`- ${a.site} : ${a.url}`));
     if (p.github) L.push(`- GitHub : ${p.github.login} — ${p.github.url}`);
+    (p.keybase && p.keybase.proofs || []).forEach((k) => L.push(`- Keybase/${k.type || "lien"} : ${k.name} — ${k.url}`));
     L.push("");
   });
   L.push(`_Généré par OSINT Console le ${new Date().toISOString().slice(0, 10)}_`);
@@ -509,6 +510,11 @@ async function runReport() {
     h += `<div class="hostrow"><b>👤 ${esc(p.pseudo)}</b> <span class="muted">— présent sur ${p.present.length} plateforme(s)</span></div>`;
     if (p.present.length) h += `<div class="chips">${p.present.map((a) => `<a class="chip" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.site)}</a>`).join("")}</div>`;
     p.present.forEach((a) => { const aid = G.add("account", a.url, a.site, a.url); G.link(pid, aid); });
+    if (p.keybase && (p.keybase.proofs || []).length) {
+      h += `<div class="chips"><span class="muted">🔐 Keybase (vérifiés) :</span> ${p.keybase.proofs.map((k) => `<a class="chip" href="${esc(k.url)}" target="_blank" rel="noopener noreferrer">${esc((k.type || "lien") + ": " + k.name)}</a>`).join("")}</div>`;
+      const kid = G.add("account", p.keybase.profile_url, "Keybase:" + p.keybase.username, p.keybase.profile_url); G.link(pid, kid);
+      p.keybase.proofs.forEach((k) => G.link(kid, G.add("account", k.url, (k.type || "lien") + ":" + k.name, k.url)));
+    }
   });
   h += `<button id="rep-export" style="margin-top:8px">📋 Exporter (.md)</button></div>`;
   out.innerHTML = h;
