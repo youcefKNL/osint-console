@@ -601,10 +601,28 @@ def keybase_intel(username: str) -> dict:
     return {"username": kb_user, "profile_url": "https://keybase.io/" + kb_user, "proofs": proofs}
 
 
+def gitlab_intel(username: str) -> dict:
+    """Profil GitLab public (gratuit, sans clé) : nom, bio, localisation, URL."""
+    u = username.strip()
+    if not u:
+        return {}
+    try:
+        data, st = _http_json("https://gitlab.com/api/v4/users?username=" + urllib.parse.quote(u), timeout=8)
+    except Exception:
+        return {}
+    if st != 200 or not isinstance(data, list) or not data:
+        return {}
+    g = data[0]
+    return {"username": g.get("username") or u, "name": g.get("name") or "",
+            "url": g.get("web_url") or ("https://gitlab.com/" + u),
+            "bio": g.get("bio") or "", "location": g.get("location") or "",
+            "avatar": g.get("avatar_url") or ""}
+
+
 def username_extras(username: str) -> dict:
-    """Profils riches liés à un pseudo : Hacker News, Dev.to, Keybase — gratuit, sans clé."""
+    """Profils riches liés à un pseudo : Hacker News, Dev.to, Keybase, GitLab — gratuit, sans clé."""
     return {"hackernews": _hn_user(username), "devto": _devto_user(username),
-            "keybase": keybase_intel(username)}
+            "keybase": keybase_intel(username), "gitlab": gitlab_intel(username)}
 
 
 def eth_intel(addr: str) -> dict:

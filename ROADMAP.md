@@ -101,6 +101,8 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
 - ~~**Clés SSH GitHub**~~ — ✅ fait (v0.29.0) : la section GitHub affiche les clés SSH **publiques**
   et leur empreinte SHA256 (via `/users/{login}/keys`, sans clé) — signal de corrélation d'identité
   (même empreinte = même personne sur plusieurs comptes). Piste : clés GPG, idem.
+- ~~**GitLab**~~ — ✅ fait (v0.30.0) : profil GitLab public (nom, bio, localisation) via l'API v4
+  (gratuit, sans clé), dans la carte Personne + nœud graphe. Deuxième plateforme de code après GitHub.
 
 ---
 

@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.29.0";
+const APP_VERSION = "0.30.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -146,6 +146,13 @@ async function runPersonLive() {
         <div class="chips">${chips}</div></div>`);
       const kbId = G.add("account", kb.profile_url, "Keybase:" + kb.username, kb.profile_url); G.link(uId, kbId);
       kb.proofs.forEach((p) => G.link(kbId, G.add("account", p.url, (p.type || "lien") + ":" + p.name, p.url)));
+    }
+    if (ex.gitlab && ex.gitlab.username) {
+      const gl = ex.gitlab;
+      const facts = [gl.name && `<b>${esc(gl.name)}</b>`, gl.bio && esc(gl.bio), gl.location && "📍 " + esc(gl.location)].filter(Boolean).join(" · ");
+      blocks.push(`<div class="block"><h4>🦊 GitLab — ${esc(gl.username)}</h4>
+        <div>${facts}<div class="chips"><a class="chip" href="${esc(gl.url)}" target="_blank" rel="noopener noreferrer">Profil</a></div></div></div>`);
+      G.link(uId, G.add("account", gl.url, "GitLab:" + gl.username, gl.url));
     }
     if (blocks.length) out.insertAdjacentHTML("beforeend", blocks.join(""));
   } catch (e) {}
