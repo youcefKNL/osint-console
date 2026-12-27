@@ -35,7 +35,7 @@ Taxonomie issue de la recherche initiale (osintguide, SpiderFoot, cartes OSINT).
 | **Code / dépôts** | ✅ | GitHub (profil, blog, email éventuel) |
 | **Cryptomonnaie** | ✅ | Bitcoin (blockchain.info) + Ethereum/ENS (Blockscout) ; autres chaînes plus tard |
 | **Documents / métadonnées** | ✅ | Images, vidéo, **PDF + Office** (auteur, logiciel, société, dates) |
-| **Fuites / dark web** | 🟡 | Fuites oui ; recherche dark web (.onion) non |
+| **Fuites / dark web** | ✅ | Fuites (3 sources) + liens de recherche dark web/pastes (Ahmia, Intelligence X…) |
 | **Threat intelligence** | 🟡 | CVE via Shodan ; réputation IP/domaine/fichier (VT, AbuseIPDB) non |
 | **Entreprises / registres** | ❌ | RDAP whois seulement ; pas de registre société |
 | **Transport (vols, navires)** | ❌ | Non (niche) |
@@ -52,10 +52,10 @@ Taxonomie issue de la recherche initiale (osintguide, SpiderFoot, cartes OSINT).
   + fournisseur mail, dans la carte Fuites ; le domaine devient un nœud pivotable.
 - ~~**Ethereum / chaînes EVM**~~ — ✅ fait (v0.11.0) : solde, transactions, **nom ENS** et valeur USD
   via Blockscout (sans clé). Le nom ENS devient un nœud pivotable.
-- **Recherche dark web** — requête sur un moteur .onion indexé en clearweb (Ahmia) :
-  liens vers des mentions, sans jamais scraper ni contourner de protection.
-- **Reverse image** — enrichir la carte Photo avec des liens de recherche inversée
-  (Google Lens, Yandex, TinEye) construits à partir du fichier (déjà amorcé en « pistes détective »).
+- ~~**Recherche dark web**~~ — ✅ fait (v0.12.0) : carte Personne → section « Dark web & pastes »
+  (Ahmia, pastes, Intelligence X, grep.app), uniquement des liens de recherche.
+- ~~**Reverse image**~~ — ✅ déjà présent : « pistes détective » de la carte Photo (liens Google Lens,
+  Yandex, TinEye). À améliorer plus tard par un upload direct vers les moteurs.
 
 ### P2 — Sources à clé, en option (modèle HIBP)
 

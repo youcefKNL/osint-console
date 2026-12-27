@@ -103,7 +103,7 @@ def _dork(engine: str, q: str) -> str:
 def person_sources(username: str = "", email: str = "", name: str = "",
                    phone: str = "", domain: str = "") -> dict:
     """Construit les liens/dorks OSINT (sans requête réseau)."""
-    out: dict = {"platforms": [], "dorks": [], "breach_links": []}
+    out: dict = {"platforms": [], "dorks": [], "breach_links": [], "darkweb": []}
 
     if username:
         for site, (tpl, cat) in PLATFORMS.items():
@@ -147,6 +147,18 @@ def person_sources(username: str = "", email: str = "", name: str = "",
             {"label": "Wayback Machine", "url": "https://web.archive.org/web/*/" + urllib.parse.quote(d) + "/*"},
         ]
         out["breach_links"].append({"label": "HIBP — domaine", "url": "https://haveibeenpwned.com/DomainSearch"})
+
+    # Dark web & pastes : uniquement des liens de recherche (aucun scrape, aucun .onion ouvert ici).
+    term = (email or username or domain or name or "").strip()
+    if term:
+        q = urllib.parse.quote(term)
+        out["darkweb"] = [
+            {"label": "Ahmia (moteur .onion)", "url": "https://ahmia.fi/search/?q=" + q},
+            {"label": "Pastes & fuites (Google)", "url": _dork("google",
+                f'"{term}" (site:pastebin.com OR site:ghostbin.com OR site:throwbin.io OR site:rentry.co OR "paste" OR "leak" OR "dump")')},
+            {"label": "Intelligence X", "url": "https://intelx.io/?s=" + q},
+            {"label": "Code public (grep.app)", "url": "https://grep.app/search?q=" + q},
+        ]
     return out
 
 

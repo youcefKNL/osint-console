@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.11.0";
+const APP_VERSION = "0.12.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -76,6 +76,7 @@ async function runPerson() {
   if (r.platforms?.length) h += `<div class="block"><h4>Plateformes (pseudo)</h4><div class="chips">${linkChips(r.platforms)}</div></div>`;
   if (r.dorks?.length) h += `<div class="block"><h4>Dorks / recherches</h4><div class="chips">${linkChips(r.dorks)}</div></div>`;
   if (r.breach_links?.length) h += `<div class="block"><h4>Fuites</h4><div class="chips">${linkChips(r.breach_links)}</div></div>`;
+  if (r.darkweb?.length) h += `<div class="block"><h4>🧅 Dark web & pastes <span class="muted">(liens de recherche)</span></h4><div class="chips">${linkChips(r.darkweb)}</div></div>`;
   out.innerHTML = h || `<div class="muted">Aucune piste.</div>`;
   const seeds = [["email", body.email], ["username", body.username], ["domain", body.domain]].filter(([, v]) => v);
   if (seeds.length) { const hub = G.add(seeds[0][0], seeds[0][1]); seeds.slice(1).forEach(([t, v]) => G.link(hub, G.add(t, v))); }
