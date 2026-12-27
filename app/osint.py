@@ -163,25 +163,43 @@ def person_sources(username: str = "", email: str = "", name: str = "",
     return out
 
 
-def _probe(site: str, cat: str, url: str) -> dict:
+# Pseudo improbable : s'il est « présent » sur un site, c'est que le site répond 200 à n'importe quoi.
+_CONTROL_USER = "zzqx9q7wkz0null404zz"
+
+
+def _http_exists(url: str):
+    """True si la page existe (200), False si absente, None si injoignable."""
     try:
         req = urllib.request.Request(url, headers=UA, method="GET")
         with urllib.request.urlopen(req, timeout=7) as r:
-            code = r.status
-        exists = code in _EXISTS_OK
+            return r.status in _EXISTS_OK
     except urllib.error.HTTPError as e:
-        code, exists = e.code, e.code in _EXISTS_OK
+        return e.code in _EXISTS_OK
     except Exception:
-        return {"site": site, "category": cat, "url": url, "status": "non vérifiable", "exists": None}
-    return {"site": site, "category": cat, "url": url,
-            "status": "présent" if exists else "absent", "exists": exists}
+        return None
+
+
+def _probe(site: str, cat: str, tpl: str, username: str) -> dict:
+    url = tpl.format(u=urllib.parse.quote(username))
+    exists = _http_exists(url)
+    if exists is None:
+        status = "non vérifiable"
+    elif exists:
+        # Anti-faux-positif : si un pseudo bidon est aussi « présent », le site n'est pas fiable.
+        if _http_exists(tpl.format(u=urllib.parse.quote(_CONTROL_USER))) is True:
+            exists, status = None, "non vérifiable"
+        else:
+            status = "présent"
+    else:
+        status = "absent"
+    return {"site": site, "category": cat, "url": url, "status": status, "exists": exists}
 
 
 async def check_usernames(username: str, limit: int = 60) -> list[dict]:
-    """Vérifie la présence du pseudo sur les plateformes (best-effort, live)."""
+    """Vérifie la présence du pseudo sur les plateformes (best-effort, live).
+    Les sites qui répondent 200 à tout pseudo sont marqués « non vérifiable » (anti-faux-positif)."""
     items = list(PLATFORMS.items())[:limit]
-    tasks = [asyncio.to_thread(_probe, s, cat, tpl.format(u=urllib.parse.quote(username)))
-             for s, (tpl, cat) in items]
+    tasks = [asyncio.to_thread(_probe, s, cat, tpl, username) for s, (tpl, cat) in items]
     return await asyncio.gather(*tasks)
 
 

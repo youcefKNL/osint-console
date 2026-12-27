@@ -91,9 +91,10 @@ pseudo, voir Dette) et le **P3** ci-dessous.
 - **ip-api.com** : offre gratuite en **HTTP** (pas HTTPS) et plafonnée à 45 req/min.
 - **LeakCheck public** et **HackerTarget reverse IP** : rate-limités (résultats parfois vides).
 - **Reddit / Keybase** : écartés (bot-bloqué / API morte). À ne réintégrer que via clé/OAuth.
-- **Présence pseudo = faux positifs** : certaines plateformes (Reddit, X, Instagram…) renvoient 200
-  pour tout pseudo (soft-404), donc « présent » n'est pas toujours un vrai compte. Affiché avec un
-  avertissement ; à durcir par validation par site (contenu/redirection) plus tard.
+- ~~**Présence pseudo = faux positifs**~~ — ✅ atténué (v0.22.0) : contrôle générique avec un pseudo
+  bidon ; si le site le dit aussi « présent », il répond 200 à tout → « non vérifiable ». Un pseudo
+  inexistant ne ressort plus « présent » nulle part. Reste imparfait pour les soft-404 dépendant du
+  format du pseudo (validation par contenu/redirection = amélioration future).
 
 ---
 
