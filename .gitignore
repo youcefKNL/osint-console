@@ -2,6 +2,9 @@
 *.db
 *.ovpn
 .env
+.env.*
+*.pem
+*.key
 # python
 .venv/
 __pycache__/

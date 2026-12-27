@@ -123,6 +123,8 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
   figée sur « Interrogation… ». Comportement vérifié (réseau KO, 500, OK).
 - ~~**Doc des clés optionnelles**~~ — ✅ fait (v0.39.0) : README liste les 7 sources à clé, la carte
   enrichie et où obtenir chaque clé ; rappel que tout marche sans clé et que rien n'est versionné.
+- ~~**.gitignore durci**~~ — ✅ fait (v0.40.0) : ajout de `.env.*`, `*.pem`, `*.key` (défense en
+  profondeur contre un commit accidentel de secrets). Variantes vérifiées via `git check-ignore`.
 
 ---
 
