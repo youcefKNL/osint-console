@@ -27,7 +27,7 @@ Taxonomie issue de la recherche initiale (osintguide, SpiderFoot, cartes OSINT).
 | **Email** | ✅ | Fuites (XposedOrNot, LeakCheck, HIBP si clé) + Gravatar |
 | **Domaine / DNS** | ✅ | crt.sh, HackerTarget, DNS complet (MX/NS/SPF/DMARC), RDAP, Wayback, urlscan.io |
 | **IP** | ✅ | Géoloc (ip-api), reverse IP, Shodan InternetDB (CVE), RDAP |
-| **Personnes / noms** | 🟡 | Dorks Google/Bing ciblés (pas d'agrégateur dédié) |
+| **Personnes / noms** | ✅ | Dorks ciblés + **Fiche personne** : agrégateur live (fuites + GitHub + Gravatar + comptes) |
 | **Téléphone** | ✅ | Pays, opérateur, type de ligne, fuseaux (hors-ligne, phonenumbers) |
 | **Images / médias** | ✅ | EXIF/GPS photo + métadonnées vidéo (ffprobe) + pistes détective |
 | **Cartes / géoloc** | ✅ | Géoloc IP + GPS photo → liens carte + nœuds |
@@ -84,7 +84,9 @@ pseudo, voir Dette) et le **P3** ci-dessous.
   officiel data.gouv (gratuit, sans clé) — SIREN, dirigeants, siège, activité, état. OpenCorporates
   (mondial) exige désormais une clé → éventuelle option future. Pistes : dirigeant → nœud personne.
 - **Transport** : suivi de vols / navires (APIs dédiées, souvent à clé).
-- **Agrégateur « personne »** : fusionner pseudo + email + nom en une fiche unique.
+- ~~**Agrégateur « personne »**~~ — ✅ fait (v0.24.0) : carte **Fiche personne** + endpoint
+  `/api/osint/report` qui enchaîne nos sources (fuites, GitHub, Gravatar, domaine, comptes confirmés)
+  en une fiche unique et alimente le graphe. Réutilise `osint_run.py`. Cible email **ou** pseudo.
 
 ---
 

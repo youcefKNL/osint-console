@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.23.0";
+const APP_VERSION = "0.24.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -429,6 +429,33 @@ async function runCompany() {
   r.companies.slice(0, 15).forEach((c) => G.add("company", c.url || c.name, `🏢 ${c.name}`, c.url));
 }
 
+async function runReport() {
+  const t = $("rep-val").value.trim();
+  const out = $("rep-out");
+  if (!t) { $("rep-val").focus(); return; }
+  setBusy(out, true, "Agrégation des sources publiques…");
+  const r = await postJSON("/api/osint/report", { target: t });
+  if (!r.target) { out.innerHTML = `<div class="warn">Rien d'exploitable (service injoignable).</div>`; return; }
+  const rootId = G.add(r.is_email ? "email" : "username", r.target, (r.is_email ? "✉ " : "👤 ") + r.target);
+  let h = `<div class="block"><h4>🧩 ${esc(r.target)}</h4>`;
+  if (r.breaches) {
+    h += `<div class="kv"><span class="muted">Fuites :</span> <b>${r.breaches.count}</b>${r.breaches.checked ? "" : ` <span class="muted">(sources injoignables)</span>`}</div>`;
+    if (r.breaches.items.length) h += `<div class="muted">${r.breaches.items.map((b) => esc(b.name) + (b.password_exposed ? " 🔑" : "")).join(", ")}</div>`;
+    if ((r.breaches.urgent_change || []).length) h += `<div class="warn">⚠ Mot de passe exposé — à changer sur : ${esc(r.breaches.urgent_change.join(", "))}</div>`;
+  }
+  if (r.github) { const id = G.add("account", r.github.url, `🐙 ${r.github.login}`, r.github.url); G.link(rootId, id); h += `<div class="kv"><span class="muted">GitHub :</span> <a href="${esc(r.github.url)}" target="_blank" rel="noopener noreferrer">${esc(r.github.login)}</a> <span class="muted">(${esc(r.github.via || "")})</span></div>`; }
+  if (r.gravatar) h += `<div class="kv"><span class="muted">Gravatar :</span> <a href="${esc(r.gravatar.profile_url)}" target="_blank" rel="noopener noreferrer">profil</a> <span class="muted">(${(r.gravatar.accounts || []).length} compte(s) liés)</span></div>`;
+  if (r.email_domain) { const d = r.email_domain; h += `<div class="kv"><span class="muted">Domaine :</span> ${esc(d.domain)} · ${d.deliverable ? "délivrable" : "non délivrable"}${d.provider ? " · " + esc(d.provider) : ""} · SPF ${d.spf ? "oui" : "non"} · DMARC ${d.dmarc ? "oui" : "non"}</div>`; }
+  r.pseudos.forEach((p) => {
+    const pid = G.add("username", p.pseudo, `👤 ${p.pseudo}`); G.link(rootId, pid);
+    h += `<div class="hostrow"><b>👤 ${esc(p.pseudo)}</b> <span class="muted">— présent sur ${p.present.length} plateforme(s)</span></div>`;
+    if (p.present.length) h += `<div class="chips">${p.present.map((a) => `<a class="chip" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.site)}</a>`).join("")}</div>`;
+    p.present.forEach((a) => { const aid = G.add("account", a.url, a.site, a.url); G.link(pid, aid); });
+  });
+  h += `</div>`;
+  out.innerHTML = h;
+}
+
 /* ───────── Ethereum ───────── */
 async function runEth() {
   const a = $("eth-val").value.trim();
@@ -535,6 +562,7 @@ window.addEventListener("DOMContentLoaded", () => {
   $("tel-go").onclick = runPhone; bindEnter("tel-val", runPhone);
   $("btc-go").onclick = runBitcoin; bindEnter("btc-val", runBitcoin);
   $("co-go").onclick = runCompany; bindEnter("co-val", runCompany);
+  $("rep-go").onclick = runReport; bindEnter("rep-val", runReport);
   $("eth-go").onclick = runEth; bindEnter("eth-val", runEth);
   $("ph-pick").onclick = () => $("ph-file").click();
   $("ph-file").onchange = (e) => { const f = e.target.files[0]; if (f) { $("ph-name").textContent = f.name; uploadMeta("/api/osint/photo", f, $("ph-out")); } };

@@ -28,6 +28,7 @@ Extraite du module OSINT de RedOps pour être améliorée de façon autonome.
 - **Bitcoin** — solde, nombre de transactions, total reçu/envoyé (blockchain.info).
 - **Ethereum** — solde, transactions, **nom ENS**, valeur estimée (Blockscout).
 - **Entreprise** — annuaire officiel des sociétés françaises (data.gouv, gratuit) : SIREN, **dirigeants**, siège, activité, état.
+- **Fiche personne** — agrégateur : une cible (email **ou** pseudo) → fiche unique (fuites + GitHub + Gravatar + domaine + comptes confirmés), alimente le graphe.
 - **Photo** — EXIF, GPS, appareil, miniature cachée, données après fin d'image (stégano), pistes détective.
 - **Vidéo** — durée, appareil, date, GPS (nécessite `ffprobe`/ffmpeg).
 - **Document (PDF / Office)** — auteur, logiciel, société, dates : les métadonnées trahissent souvent une identité.

@@ -169,6 +169,16 @@ def api_company(req: CompanyReq) -> dict:
     return osint.company_intel(req.query.strip())
 
 
+class ReportReq(BaseModel):
+    target: str = Field(min_length=1, max_length=200)
+
+
+@app.post("/api/osint/report")
+async def api_report(req: ReportReq) -> dict:
+    """Fiche personne agrégée (email ou pseudo) : fuites + GitHub + Gravatar + comptes confirmés."""
+    return await osint.person_report(req.target.strip())
+
+
 @app.post("/api/osint/email-domain")
 def api_email_domain(req: EmailReq) -> dict:
     """Délivrabilité & fournisseur mail du domaine d'un email (gratuit, DNS)."""

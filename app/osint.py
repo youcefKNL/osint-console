@@ -1309,6 +1309,48 @@ def company_intel(query: str) -> dict:
     return {"query": q, "count": data.get("total_results", len(companies)), "companies": companies}
 
 
+async def person_report(target: str) -> dict:
+    """Agrège nos sources publiques gratuites en une fiche unique pour une cible (email ou pseudo).
+    Réutilise les mêmes fonctions que les cartes (fuites, GitHub, Gravatar, domaine, présence pseudo)."""
+    t = target.strip()
+    if not t:
+        return {}
+    out = {"target": t, "is_email": "@" in t, "breaches": None, "github": None,
+           "gravatar": None, "email_domain": None, "pseudos": []}
+    if "@" in t:
+        br = await email_breaches(t)
+        out["breaches"] = {"count": br.get("count", 0), "checked": br.get("checked", False),
+                           "sources": br.get("sources", []), "urgent_change": br.get("urgent_change", []),
+                           "items": [{"name": b.get("name"), "date": b.get("date"),
+                                      "password_exposed": bool(b.get("password_exposed"))}
+                                     for b in br.get("breaches", [])[:20]]}
+        gh = github_by_email(t)
+        out["github"] = {"login": gh.get("login"), "url": gh.get("url"), "via": gh.get("via")} if gh.get("login") else None
+        gv = gravatar_intel(t)
+        out["gravatar"] = {"profile_url": gv.get("profile_url"), "accounts": gv.get("accounts", [])} if gv.get("exists") else None
+        ed = email_domain_intel(t)
+        if ed.get("domain"):
+            out["email_domain"] = {"domain": ed["domain"], "deliverable": ed.get("deliverable"),
+                                   "provider": ed.get("provider"), "spf": ed.get("spf"), "dmarc": ed.get("dmarc")}
+        local = t.split("@")[0].split("+")[0]
+        login = gh.get("login") if out["github"] else None
+        cands = []
+        for c in ([login] if login else []) + [local, local.replace(".", "").replace("_", "").replace("-", "")]:
+            c = (c or "").strip()
+            if len(c) >= 3 and c not in cands:
+                cands.append(c)
+        pseudos = cands[:2]  # shortcut: 2 variantes max, évite de scanner trop de pseudos ; élargir si besoin
+    else:
+        pseudos = [t]
+    for p in pseudos:
+        res = await check_usernames(p)
+        present = [{"site": r["site"], "url": r["url"]} for r in res if r.get("status") == "présent"]
+        g = github_intel(p)
+        out["pseudos"].append({"pseudo": p, "present": present,
+                               "github": {"login": g.get("login"), "url": g.get("url"), "name": g.get("name")} if g.get("login") else None})
+    return out
+
+
 # ───────────────────────── 4. VIDÉO : métadonnées / GPS (ffprobe) ─────────────────────────
 def video_available() -> bool:
     return shutil.which("ffprobe") is not None
