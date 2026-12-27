@@ -44,6 +44,26 @@ def test_person_sources_structure():
     assert all("url" in d for d in out["dorks"]), "chaque dork a une URL"
 
 
+def test_dork_encode_la_requete():
+    u = osint._dork("google", '"Bob Martin"')
+    assert u.startswith("https://www.google.com/search?q=")
+    assert "%22Bob%20Martin%22" in u
+    assert osint._dork("bing", "x").startswith("https://www.bing.com/search?q=")
+
+
+def test_person_sources_telephone_et_domaine():
+    out = osint.person_sources(phone="+33612345678", domain="exemple.fr")
+    assert any("truecaller" in d["url"].lower() for d in out["dorks"])
+    assert out["dorks"], "un téléphone/domaine doit produire des dorks"
+
+
+def test_ssh_fingerprint_stable_et_distinct():
+    k1 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
+    k2 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    assert osint._ssh_fingerprint(k1) == osint._ssh_fingerprint(k1)  # déterministe
+    assert osint._ssh_fingerprint(k1) != osint._ssh_fingerprint(k2)  # distinctif
+
+
 def test_phone_hors_ligne():
     r = osint.phone_intel("+33612345678")
     assert r.get("valid") is True

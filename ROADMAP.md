@@ -114,6 +114,7 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
   ou en direct (`python tests/test_osint.py`). Filet anti-régression.
 - ~~**Intégration continue**~~ — ✅ fait (v0.35.0) : workflow GitHub Actions (`.github/workflows/ci.yml`)
   qui installe les dépendances, compile et lance les tests hors-ligne à chaque push/PR. Badge au README.
+  CI vérifiée verte (run #1 succès). Tests étendus à 8 (dorks, person_sources, empreinte stable) en v0.36.0.
 
 ---
 
