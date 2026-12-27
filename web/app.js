@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.25.0";
+const APP_VERSION = "0.26.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -449,6 +449,35 @@ async function runFlight() {
   r.aircraft.forEach((a) => G.add("flight", a.icao24, `✈️ ${a.callsign || a.icao24}`, a.map_url));
 }
 
+function downloadText(name, text) {
+  const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function reportToMarkdown(r) {
+  const L = [`# Fiche OSINT — ${r.target}`, ""];
+  if (r.breaches) {
+    L.push(`## Fuites (${r.breaches.count})`);
+    if (!r.breaches.checked) L.push("_sources injoignables_");
+    r.breaches.items.forEach((b) => L.push(`- ${b.name}${b.date ? " (" + b.date + ")" : ""}${b.password_exposed ? " — mot de passe exposé" : ""}`));
+    if ((r.breaches.urgent_change || []).length) L.push(`> ⚠ Mot de passe exposé : ${r.breaches.urgent_change.join(", ")}`);
+    L.push("");
+  }
+  if (r.github) L.push(`## GitHub`, `- ${r.github.login} (${r.github.via || ""}) — ${r.github.url}`, "");
+  if (r.gravatar) L.push(`## Gravatar`, `- ${r.gravatar.profile_url} (${(r.gravatar.accounts || []).length} comptes liés)`, "");
+  if (r.email_domain) { const d = r.email_domain; L.push(`## Domaine`, `- ${d.domain} — ${d.deliverable ? "délivrable" : "non délivrable"}${d.provider ? " · " + d.provider : ""} · SPF ${d.spf ? "oui" : "non"} · DMARC ${d.dmarc ? "oui" : "non"}`, ""); }
+  r.pseudos.forEach((p) => {
+    L.push(`## Pseudo ${p.pseudo} — présent sur ${p.present.length} plateforme(s)`);
+    p.present.forEach((a) => L.push(`- ${a.site} : ${a.url}`));
+    if (p.github) L.push(`- GitHub : ${p.github.login} — ${p.github.url}`);
+    L.push("");
+  });
+  L.push(`_Généré par OSINT Console le ${new Date().toISOString().slice(0, 10)}_`);
+  return L.join("\n");
+}
+
 async function runReport() {
   const t = $("rep-val").value.trim();
   const out = $("rep-out");
@@ -472,8 +501,9 @@ async function runReport() {
     if (p.present.length) h += `<div class="chips">${p.present.map((a) => `<a class="chip" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.site)}</a>`).join("")}</div>`;
     p.present.forEach((a) => { const aid = G.add("account", a.url, a.site, a.url); G.link(pid, aid); });
   });
-  h += `</div>`;
+  h += `<button id="rep-export" style="margin-top:8px">📋 Exporter (.md)</button></div>`;
   out.innerHTML = h;
+  $("rep-export").onclick = () => downloadText(`fiche-osint-${r.target.replace(/[^a-z0-9]+/gi, "_")}.md`, reportToMarkdown(r));
 }
 
 /* ───────── Ethereum ───────── */

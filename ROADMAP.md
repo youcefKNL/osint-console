@@ -92,6 +92,8 @@ pseudo, voir Dette) et le **P3** ci-dessous.
 
 **P3 terminé.** Prochaines pistes : fiabilisation continue (validation de présence par contenu),
 option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
+- ~~**Export de la fiche**~~ — ✅ fait (v0.26.0) : bouton « Exporter (.md) » sur la Fiche personne,
+  génère un rapport Markdown côté client (fuites, GitHub, Gravatar, domaine, comptes). Sans réseau.
 
 ---
 
