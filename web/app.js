@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.12.0";
+const APP_VERSION = "0.13.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -179,6 +179,22 @@ async function runBreach() {
       G.link(eId, G.add("domain", ed.domain));
     }
   } catch (e) {}
+  // Rebond : pseudo(s) probable(s) dérivé(s) de l'email -> vérification en direct en un clic.
+  const local = email.split("@")[0].replace(/\+.*$/, "").trim();
+  const cands = [...new Set([local, local.replace(/[._-]/g, "")])].filter((c) => c.length >= 3);
+  if (cands.length) {
+    out.insertAdjacentHTML("beforeend", `<div class="block"><h4>🔗 Rebond — pseudo probable</h4>
+      <div class="muted">Dérivé de l'email. Clique pour vérifier sa présence sur ~50 plateformes (+ GitHub, HN, Dev.to).</div>
+      <div class="chips">${cands.map((c) => `<a class="chip" href="#" data-pseudo="${esc(c)}">🔎 ${esc(c)}</a>`).join("")}</div></div>`);
+    out.querySelectorAll("a[data-pseudo]").forEach((a) => a.onclick = (ev) => {
+      ev.preventDefault();
+      const p = a.dataset.pseudo;
+      $("p-username").value = p;
+      G.link(eId, G.add("username", p));
+      $("p-username").scrollIntoView({ behavior: "smooth", block: "center" });
+      runPersonLive();
+    });
+  }
 }
 
 /* ───────── Mot de passe ───────── */
