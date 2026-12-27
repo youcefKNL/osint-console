@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.7.0";
+const APP_VERSION = "0.8.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -109,6 +109,32 @@ async function runPersonLive() {
       if (gh.email) G.link(ghId, G.add("email", gh.email));
       if (blogUrl) { try { G.link(ghId, G.add("domain", new URL(blogUrl).hostname.replace(/^www\./, ""))); } catch (e) {} }
     }
+  } catch (e) {}
+  try {
+    const ex = await postJSON("/api/osint/username-extra", { username: u });
+    const blocks = [];
+    if (ex.devto && ex.devto.name) {
+      const dv = ex.devto;
+      const links = linkChips([{ label: "Dev.to", url: dv.url },
+        dv.github && { label: "GitHub: " + dv.github, url: "https://github.com/" + dv.github },
+        dv.twitter && { label: "@" + dv.twitter, url: "https://x.com/" + dv.twitter },
+        dv.website && { label: dv.website, url: dv.website }].filter(Boolean));
+      blocks.push(`<div class="block"><h4>✍️ Dev.to — ${esc(dv.name)}</h4>
+        ${dv.summary ? `<div class="muted">${esc(dv.summary)}</div>` : ""}
+        <div class="chips">${links}</div></div>`);
+      const dvId = G.add("account", dv.url, "Dev.to:" + u, dv.url); G.link(uId, dvId);
+      if (dv.github) G.link(dvId, G.add("account", "https://github.com/" + dv.github, "GitHub:" + dv.github, "https://github.com/" + dv.github));
+      if (dv.website) { try { G.link(dvId, G.add("domain", new URL(dv.website).hostname.replace(/^www\./, ""))); } catch (e) {} }
+    }
+    if (ex.hackernews && ex.hackernews.id) {
+      const hn = ex.hackernews;
+      blocks.push(`<div class="block"><h4>🟧 Hacker News — ${esc(hn.id)}</h4>
+        <div class="kv">Karma : <b>${(hn.karma || 0).toLocaleString("fr")}</b> · ${hn.submitted} contribution(s) · inscrit ${esc(hn.created || "?")}</div>
+        ${hn.about ? `<div class="muted">${esc(hn.about)}</div>` : ""}
+        <div class="chips"><a class="chip" href="${esc(hn.url)}" target="_blank" rel="noopener noreferrer">Profil</a></div></div>`);
+      G.link(uId, G.add("account", hn.url, "HN:" + hn.id, hn.url));
+    }
+    if (blocks.length) out.insertAdjacentHTML("beforeend", blocks.join(""));
   } catch (e) {}
 }
 

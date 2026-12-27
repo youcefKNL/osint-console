@@ -16,6 +16,7 @@ n'est JAMAIS transmis (seul un préfixe de hash SHA-1 l'est — modèle k-anonym
 from __future__ import annotations
 
 import asyncio
+import datetime
 import hashlib
 import io
 import json
@@ -448,6 +449,41 @@ def bitcoin_intel(addr: str) -> dict:
             "received_btc": round(data.get("total_received", 0) / sat, 8),
             "sent_btc": round(data.get("total_sent", 0) / sat, 8),
             "url": "https://www.blockchain.com/explorer/addresses/btc/" + urllib.parse.quote(a)}
+
+
+def _devto_user(u: str) -> dict:
+    """Profil Dev.to (API publique, gratuit sans clé) : bio + liens GitHub/Twitter/site (pivots)."""
+    try:
+        data, st = _http_json("https://dev.to/api/users/by_username?url=" + urllib.parse.quote(u), timeout=8)
+    except Exception:
+        return {}
+    if st != 200 or not isinstance(data, dict) or not data.get("username"):
+        return {}
+    return {"name": data.get("name") or data.get("username"), "summary": (data.get("summary") or "")[:200],
+            "location": data.get("location") or "", "website": data.get("website_url") or "",
+            "github": data.get("github_username") or "", "twitter": data.get("twitter_username") or "",
+            "joined": data.get("joined_at") or "", "url": "https://dev.to/" + data.get("username")}
+
+
+def _hn_user(u: str) -> dict:
+    """Profil Hacker News (API Firebase, gratuit sans clé) : karma, ancienneté, bio."""
+    try:
+        data, st = _http_json("https://hacker-news.firebaseio.com/v0/user/" + urllib.parse.quote(u) + ".json", timeout=8)
+    except Exception:
+        return {}
+    if st != 200 or not isinstance(data, dict) or not data.get("id"):
+        return {}
+    c = data.get("created")
+    about = re.sub("<[^>]+>", " ", data.get("about") or "").strip()
+    return {"id": data.get("id"), "karma": data.get("karma", 0),
+            "created": datetime.datetime.utcfromtimestamp(c).strftime("%Y-%m-%d") if c else "",
+            "submitted": len(data.get("submitted") or []), "about": about[:200],
+            "url": "https://news.ycombinator.com/user?id=" + urllib.parse.quote(u)}
+
+
+def username_extras(username: str) -> dict:
+    """Profils riches liés à un pseudo : Hacker News, Dev.to — gratuit, sans clé."""
+    return {"hackernews": _hn_user(username), "devto": _devto_user(username)}
 
 
 def github_intel(username: str) -> dict:

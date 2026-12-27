@@ -13,7 +13,8 @@ Extraite du module OSINT de RedOps pour être améliorée de façon autonome.
 - **Graphe d'enquête** — chaque trouvaille devient un nœud ; **clique un nœud pour rebondir** (relance le
   bon module) : email → fuites & comptes, domaine → sous-domaines → IP, pseudo → comptes, etc.
 - **Personne** — pseudo / email / nom / téléphone / domaine → liens & dorks prêts, + vérification de
-  présence **en direct** du pseudo sur ~50 plateformes, + enrichissement **GitHub** (nom, société, blog, email éventuel).
+  présence **en direct** du pseudo sur ~50 plateformes, + enrichissement **GitHub**, **Hacker News** et **Dev.to**
+  (bio, karma, liens GitHub/Twitter/site → rebonds).
 - **Fuites d'un email** — XposedOrNot + LeakCheck (gratuits, sans clé) + HaveIBeenPwned (si clé), fusionnés ; signale les
   identifiants à changer d'urgence.
 - **Gravatar** — un email → son profil public et les **comptes liés** (réseaux sociaux) : d'excellents points de rebond.

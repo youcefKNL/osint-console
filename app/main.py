@@ -112,6 +112,12 @@ def api_bitcoin(req: BtcReq) -> dict:
     return osint.bitcoin_intel(req.address.strip())
 
 
+@app.post("/api/osint/username-extra")
+def api_username_extra(req: UserReq) -> dict:
+    """Profils riches liés à un pseudo (Reddit, Hacker News, Keybase)."""
+    return osint.username_extras(req.username.strip())
+
+
 @app.post("/api/osint/github")
 def api_github(req: UserReq) -> dict:
     """Profil GitHub public lié à un pseudo (gratuit, sans clé)."""
