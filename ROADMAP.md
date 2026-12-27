@@ -118,6 +118,9 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
 - ~~**Présence : rate-limit ≠ absent**~~ — ✅ fait (v0.37.0) : un site qui répond 429 ou 5xx est
   désormais « non vérifiable » (avant : compté « absent », faux négatif). Logique `_status_to_exists`
   extraite et testée (9 tests).
+- ~~**Front : pas de carte bloquée**~~ — ✅ fait (v0.38.0) : `postJSON` ne jette plus — en cas
+  d'erreur réseau/HTTP il renvoie `{}`, donc la carte affiche « injoignable » au lieu de rester
+  figée sur « Interrogation… ». Comportement vérifié (réseau KO, 500, OK).
 
 ---
 

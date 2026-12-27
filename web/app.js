@@ -1,12 +1,19 @@
 "use strict";
-const APP_VERSION = "0.37.0";
+const APP_VERSION = "0.38.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
 
 async function postJSON(url, body) {
-  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
-  return r.json();
+  // Ne jette jamais : en cas d'erreur réseau/HTTP, renvoie {} pour que l'appelant affiche
+  // son message « injoignable » au lieu de rester bloqué sur « Interrogation… ».
+  try {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+    if (!r.ok) return {};
+    return await r.json();
+  } catch (e) {
+    return {};
+  }
 }
 function setBusy(el, on, msg) { el.innerHTML = on ? `<div class="muted">${esc(msg || "…")}</div>` : el.innerHTML; }
 function linkChips(list) {
