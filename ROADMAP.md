@@ -109,6 +109,9 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
   (affichage, graphe, export Markdown), au même titre que GitHub et Keybase.
 - ~~**CLI à jour**~~ — ✅ fait (v0.33.0) : `osint_run.py` affiche désormais les clés SSH GitHub,
   GitLab et Keybase (comptes vérifiés), à parité avec l'interface web.
+- ~~**Suite de tests**~~ — ✅ fait (v0.34.0) : `tests/test_osint.py` (hors-ligne) couvre l'empreinte
+  SSH (vecteur fixe), les gardes sur entrée vide et la construction des liens. Lançable avec pytest
+  ou en direct (`python tests/test_osint.py`). Filet anti-régression.
 
 ---
 

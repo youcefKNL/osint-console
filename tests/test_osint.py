@@ -1,0 +1,63 @@
+"""Tests hors-ligne des fonctions pures d'OSINT Console.
+
+Aucun accès réseau : on ne teste que la logique locale (parsing, construction de liens,
+empreinte SSH, gardes sur entrée vide). Lançable avec pytest *ou* directement :
+
+    python -m pytest tests/              # si pytest est installé
+    python tests/test_osint.py          # sans dépendance
+"""
+import os
+import sys
+
+try:  # console Windows (cp1252) : évite le mojibake sur les accents
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from app import osint  # noqa: E402
+
+
+def test_ssh_fingerprint_vecteur_connu():
+    # Vecteur fixe (clé ed25519 d'exemple) → empreinte SHA256 déterministe.
+    key = ("ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabg"
+           "H5C9okWi0dh2l9GKJl")
+    assert osint._ssh_fingerprint(key) == "SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU"
+
+
+def test_ssh_fingerprint_invalide():
+    assert osint._ssh_fingerprint("") == ""
+    assert osint._ssh_fingerprint("pas-une-cle") == ""
+
+
+def test_sources_sans_reseau_rendent_vide():
+    # Entrée vide → dict vide, sans toucher au réseau.
+    for fn in (osint.company_intel, osint.flight_intel, osint.keybase_intel,
+               osint.gitlab_intel, osint.github_by_email, osint.email_domain_intel):
+        assert fn("") == {}, fn.__name__
+
+
+def test_person_sources_structure():
+    out = osint.person_sources(username="bob", email="a@b.com", name="Bob Martin")
+    assert out["platforms"], "doit lister des plateformes pour un pseudo"
+    assert any("haveibeenpwned" in b["url"].lower() for b in out["breach_links"])
+    assert all("url" in d for d in out["dorks"]), "chaque dork a une URL"
+
+
+def test_phone_hors_ligne():
+    r = osint.phone_intel("+33612345678")
+    assert r.get("valid") is True
+    assert r.get("country") == "France"
+    assert r.get("e164") == "+33612345678"
+
+
+def _run():
+    fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    for fn in fns:
+        fn()
+        print(f"  ok  {fn.__name__}")
+    print(f"{len(fns)} test(s) passés.")
+
+
+if __name__ == "__main__":
+    _run()

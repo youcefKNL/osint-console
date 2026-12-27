@@ -668,6 +668,17 @@ def github_intel(username: str) -> dict:
             "avatar": data.get("avatar_url") or "", "ssh_keys": _github_ssh_keys(login or username)}
 
 
+def _ssh_fingerprint(key_line: str) -> str:
+    """Empreinte SHA256 d'une clé SSH (format « SHA256:… », comme ssh-keygen -lf)."""
+    parts = (key_line or "").split()
+    if len(parts) < 2:
+        return ""
+    try:
+        return "SHA256:" + base64.b64encode(hashlib.sha256(base64.b64decode(parts[1])).digest()).decode().rstrip("=")
+    except Exception:
+        return ""
+
+
 def _github_ssh_keys(login: str) -> list:
     """Clés SSH publiques d'un compte GitHub + empreinte SHA256 (corrélation d'identité, sans clé)."""
     try:
@@ -678,14 +689,10 @@ def _github_ssh_keys(login: str) -> list:
         return []
     out = []
     for k in data[:10]:
-        parts = (k.get("key") or "").split()
-        if len(parts) < 2:
+        line = k.get("key") or ""
+        if len(line.split()) < 2:
             continue
-        try:
-            fp = "SHA256:" + base64.b64encode(hashlib.sha256(base64.b64decode(parts[1])).digest()).decode().rstrip("=")
-        except Exception:
-            fp = ""
-        out.append({"type": parts[0], "fingerprint": fp})
+        out.append({"type": line.split()[0], "fingerprint": _ssh_fingerprint(line)})
     return out
 
 
