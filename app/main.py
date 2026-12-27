@@ -159,6 +159,16 @@ def api_emailrep(req: EmailReq) -> dict:
     return osint.emailrep_intel(req.email.strip())
 
 
+class CompanyReq(BaseModel):
+    query: str = Field(min_length=1, max_length=120)
+
+
+@app.post("/api/osint/company")
+def api_company(req: CompanyReq) -> dict:
+    """Recherche d'entreprises (OpenCorporates, gratuit)."""
+    return osint.company_intel(req.query.strip())
+
+
 @app.post("/api/osint/email-domain")
 def api_email_domain(req: EmailReq) -> dict:
     """Délivrabilité & fournisseur mail du domaine d'un email (gratuit, DNS)."""

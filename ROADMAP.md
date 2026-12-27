@@ -37,7 +37,7 @@ Taxonomie issue de la recherche initiale (osintguide, SpiderFoot, cartes OSINT).
 | **Documents / métadonnées** | ✅ | Images, vidéo, **PDF + Office** (auteur, logiciel, société, dates) |
 | **Fuites / dark web** | ✅ | Fuites (3 sources) + liens de recherche dark web/pastes (Ahmia, Intelligence X…) |
 | **Threat intelligence** | ✅ | CVE (Shodan) ; réputation IP (AbuseIPDB) & domaine (VirusTotal) ; Shodan complet & Censys (clé) |
-| **Entreprises / registres** | ❌ | RDAP whois seulement ; pas de registre société |
+| **Entreprises / registres** | 🟡 | France : annuaire data.gouv (SIREN, dirigeants, siège) ; mondial (OpenCorporates) non |
 | **Transport (vols, navires)** | ❌ | Non (niche) |
 | **Surveillance** | ✅ | Veille email/domaine/IP avec détection de nouveauté |
 
@@ -80,7 +80,9 @@ pseudo, voir Dette) et le **P3** ci-dessous.
 
 ### P3 — Niche / plus tard
 
-- **Registres d'entreprises** (OpenCorporates — clé) : dirigeants, immatriculations.
+- ~~**Registres d'entreprises**~~ — ✅ fait (v0.23.0, **France**) : carte Entreprise via l'annuaire
+  officiel data.gouv (gratuit, sans clé) — SIREN, dirigeants, siège, activité, état. OpenCorporates
+  (mondial) exige désormais une clé → éventuelle option future. Pistes : dirigeant → nœud personne.
 - **Transport** : suivi de vols / navires (APIs dédiées, souvent à clé).
 - **Agrégateur « personne »** : fusionner pseudo + email + nom en une fiche unique.
 

@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.22.0";
+const APP_VERSION = "0.23.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -22,6 +22,7 @@ const GROUPS = {
   ip: { color: "#a78bfa", label: "IP" }, breach: { color: "#ff4d5e", label: "Fuite" },
   vuln: { color: "#ff7a45", label: "CVE" }, gps: { color: "#ffd84a", label: "GPS" },
   bitcoin: { color: "#f7931a", label: "Bitcoin" }, eth: { color: "#627eea", label: "Ethereum" },
+  company: { color: "#8b949e", label: "Entreprise" },
 };
 const G = {
   nodes: null, edges: null, net: null,
@@ -57,7 +58,7 @@ const G = {
       case "username": run("p-username", runPersonLive); break;
       case "domain": case "host": run("d-val", runDomain); break;
       case "ip": run("i-val", runIp); break;
-      case "account": case "gps": case "bitcoin": case "eth": if (n.url) window.open(n.url, "_blank", "noopener"); break;
+      case "account": case "gps": case "bitcoin": case "eth": case "company": if (n.url) window.open(n.url, "_blank", "noopener"); break;
     }
   },
 };
@@ -414,6 +415,20 @@ async function runBitcoin() {
   G.add("bitcoin", r.address, `₿ ${r.address.slice(0, 10)}…`, r.url);
 }
 
+async function runCompany() {
+  const q = $("co-val").value.trim();
+  const out = $("co-out");
+  if (!q) { $("co-val").focus(); return; }
+  setBusy(out, true, "Recherche OpenCorporates…");
+  const r = await postJSON("/api/osint/company", { query: q });
+  if (!r.companies || !r.companies.length) { out.innerHTML = `<div class="warn">Aucune société trouvée (ou service injoignable / limite atteinte).</div>`; return; }
+  let h = `<div class="block"><h4>🏢 ${esc(r.query)} — ${r.count} résultat(s)</h4>`;
+  h += r.companies.map((c) => `<div class="hostrow"><b>${esc(c.name)}</b> <span class="muted">${esc([c.siren && "SIREN " + c.siren, c.city, c.status === "active" ? "active" : c.status, c.date].filter(Boolean).join(" · "))}</span>${c.url ? ` <a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">fiche</a>` : ""}${(c.directors || []).length ? `<div class="muted">Dirigeants : ${esc(c.directors.join(", "))}</div>` : ""}</div>`).join("");
+  h += `<div class="muted">Clique un nœud entreprise du graphe pour ouvrir sa fiche.</div></div>`;
+  out.innerHTML = h;
+  r.companies.slice(0, 15).forEach((c) => G.add("company", c.url || c.name, `🏢 ${c.name}`, c.url));
+}
+
 /* ───────── Ethereum ───────── */
 async function runEth() {
   const a = $("eth-val").value.trim();
@@ -519,6 +534,7 @@ window.addEventListener("DOMContentLoaded", () => {
   $("i-go").onclick = runIp; bindEnter("i-val", runIp);
   $("tel-go").onclick = runPhone; bindEnter("tel-val", runPhone);
   $("btc-go").onclick = runBitcoin; bindEnter("btc-val", runBitcoin);
+  $("co-go").onclick = runCompany; bindEnter("co-val", runCompany);
   $("eth-go").onclick = runEth; bindEnter("eth-val", runEth);
   $("ph-pick").onclick = () => $("ph-file").click();
   $("ph-file").onchange = (e) => { const f = e.target.files[0]; if (f) { $("ph-name").textContent = f.name; uploadMeta("/api/osint/photo", f, $("ph-out")); } };

@@ -27,6 +27,7 @@ Extraite du module OSINT de RedOps pour être améliorée de façon autonome.
 - **Téléphone** — pays, opérateur, type de ligne, fuseaux & formats, **100% hors-ligne** (lib phonenumbers).
 - **Bitcoin** — solde, nombre de transactions, total reçu/envoyé (blockchain.info).
 - **Ethereum** — solde, transactions, **nom ENS**, valeur estimée (Blockscout).
+- **Entreprise** — annuaire officiel des sociétés françaises (data.gouv, gratuit) : SIREN, **dirigeants**, siège, activité, état.
 - **Photo** — EXIF, GPS, appareil, miniature cachée, données après fin d'image (stégano), pistes détective.
 - **Vidéo** — durée, appareil, date, GPS (nécessite `ffprobe`/ffmpeg).
 - **Document (PDF / Office)** — auteur, logiciel, société, dates : les métadonnées trahissent souvent une identité.

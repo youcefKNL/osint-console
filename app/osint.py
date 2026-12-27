@@ -1274,6 +1274,41 @@ async def domain_intel(domain: str) -> dict:
             "exploitable": exploitable, "sources": sources}
 
 
+def company_intel(query: str) -> dict:
+    """Recherche d'entreprises françaises via l'annuaire officiel (recherche-entreprises.api.gouv.fr,
+    gratuit, sans clé) : SIREN, dirigeants, siège, activité, état administratif."""
+    q = query.strip()
+    if not q:
+        return {}
+    url = "https://recherche-entreprises.api.gouv.fr/search?per_page=15&q=" + urllib.parse.quote(q)
+    try:
+        data, st = _http_json(url, timeout=12)
+    except Exception:
+        return {}
+    if st != 200 or not isinstance(data, dict):
+        return {}
+    companies = []
+    for c in (data.get("results") or []):
+        siege = c.get("siege") or {}
+        dirs = []
+        for d in (c.get("dirigeants") or []):
+            nom = " ".join(x for x in [d.get("prenoms"), d.get("nom")] if x) or d.get("denomination", "")
+            if nom:
+                dirs.append(nom)
+        companies.append({
+            "name": c.get("nom_complet") or c.get("nom_raison_sociale") or "",
+            "siren": c.get("siren") or "",
+            "city": " ".join(x for x in [siege.get("code_postal"), siege.get("libelle_commune")] if x),
+            "status": "active" if c.get("etat_administratif") == "A" else (c.get("etat_administratif") or ""),
+            "date": c.get("date_creation") or "", "activity": c.get("activite_principale") or "",
+            "directors": dirs[:6],
+            "url": "https://annuaire-entreprises.data.gouv.fr/entreprise/" + (c.get("siren") or ""),
+        })
+    if not companies:
+        return {}
+    return {"query": q, "count": data.get("total_results", len(companies)), "companies": companies}
+
+
 # ───────────────────────── 4. VIDÉO : métadonnées / GPS (ffprobe) ─────────────────────────
 def video_available() -> bool:
     return shutil.which("ffprobe") is not None
