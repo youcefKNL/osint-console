@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.44.0";
+const APP_VERSION = "0.45.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -353,6 +353,8 @@ async function runDomain() {
     h += `<div class="muted">Clique un nœud email du graphe pour rebondir (fuites, Gravatar…).</div></div>`;
   }
   out.innerHTML = h + `</div>`;
+  out.insertAdjacentHTML("beforeend", `<button id="d-export" style="margin-top:8px">📋 Exporter (.md)</button>`);
+  $("d-export").onclick = () => downloadText(`domaine-${r.domain.replace(/[^a-z0-9]+/gi, "_")}.md`, dataToMarkdown("Domaine — " + r.domain, r));
   const dId = G.add("domain", r.domain);
   if (hu) (hu.emails || []).slice(0, 25).forEach((e) => G.link(dId, G.add("email", e.value)));
   (r.hosts || []).slice(0, 60).forEach((x) => { const hId = G.add("host", x.host); G.link(dId, hId); (x.ips || []).forEach((ip) => G.link(hId, G.add("ip", ip))); });
@@ -402,6 +404,8 @@ async function runIp() {
     h += `</div>`;
   }
   out.innerHTML = h + `</div>`;
+  out.insertAdjacentHTML("beforeend", `<button id="ip-export" style="margin-top:8px">📋 Exporter (.md)</button>`);
+  $("ip-export").onclick = () => downloadText(`ip-${r.ip.replace(/[^a-z0-9.]+/gi, "_")}.md`, dataToMarkdown("IP — " + r.ip, r));
   const ipId = G.add("ip", ip);
   if (g.lat != null && g.maps) G.link(ipId, G.add("gps", `${g.lat},${g.lon}`, `📍 ${g.city || g.country || "localisation"}`, g.maps));
   (s.hostnames || []).forEach((h2) => G.link(ipId, G.add("host", h2)));
@@ -509,6 +513,30 @@ function downloadText(name, text) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+// Sérialiseur générique objet → markdown lisible (réutilisé par les fiches IP et Domaine).
+function dataToMarkdown(title, obj) {
+  const skip = new Set(["checked", "maps", "map_url", "url"]);
+  const lines = [`# ${title}`, `_OSINT Console — export du ${new Date().toISOString().slice(0, 10)}_`, ""];
+  const kv = (o) => Object.entries(o).filter(([, x]) => x != null && x !== "").map(([k, x]) => `${k}: ${x}`).join(" · ");
+  const walk = (o, depth) => {
+    for (const [k, v] of Object.entries(o)) {
+      if (skip.has(k) || v == null || v === "" || (Array.isArray(v) && !v.length)) continue;
+      if (Array.isArray(v)) {
+        lines.push(`${"#".repeat(Math.min(depth + 2, 6))} ${k} (${v.length})`);
+        v.forEach((it) => lines.push("- " + (it && typeof it === "object" ? kv(it) : it)));
+        lines.push("");
+      } else if (typeof v === "object") {
+        lines.push(`${"#".repeat(Math.min(depth + 2, 6))} ${k}`);
+        walk(v, depth + 1);
+      } else {
+        lines.push(`- **${k}** : ${v}`);
+      }
+    }
+  };
+  walk(obj, 0);
+  return lines.join("\n");
 }
 
 function reportToMarkdown(r) {

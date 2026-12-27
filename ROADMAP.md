@@ -144,6 +144,10 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
   `github_intel` (sans clé, vérifié en live). Description, fichiers, URL — rendus dans la carte
   GitHub, le CLI et le graphe (fuites de code/notes). 
 
+- ~~**Export .md des fiches IP et Domaine**~~ — ✅ fait (v0.45.0) : bouton « 📋 Exporter (.md) » sur
+  les cartes IP et Domaine, via un sérialiseur générique `dataToMarkdown` (réutilisé, pas de code
+  par champ). Rapport lisible à archiver/partager, comme la fiche personne.
+
 ### Backlog sources gratuites (prochains crans de la boucle)
 - **PyPI (auteur)** — pseudo → paquets. ⚠️ pas d'API user→paquets sans clé (libraries.io exige une
   clé) ; piste : page profil HTML `pypi.org/user/<u>/` (parsing léger) ou laisser de côté.
