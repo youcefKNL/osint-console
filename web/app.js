@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.46.0";
+const APP_VERSION = "0.47.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -478,13 +478,15 @@ async function runCompany() {
   const q = $("co-val").value.trim();
   const out = $("co-out");
   if (!q) { $("co-val").focus(); return; }
-  setBusy(out, true, "Recherche OpenCorporates…");
+  setBusy(out, true, "Recherche (annuaire des entreprises)…");
   const r = await postJSON("/api/osint/company", { query: q });
   if (!r.companies || !r.companies.length) { out.innerHTML = `<div class="warn">Aucune société trouvée (ou service injoignable / limite atteinte).</div>`; return; }
   let h = `<div class="block"><h4>🏢 ${esc(r.query)} — ${r.count} résultat(s)</h4>`;
   h += r.companies.map((c) => `<div class="hostrow"><b>${esc(c.name)}</b> <span class="muted">${esc([c.siren && "SIREN " + c.siren, c.city, c.status === "active" ? "active" : c.status, c.date].filter(Boolean).join(" · "))}</span>${c.url ? ` <a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">fiche</a>` : ""}${(c.directors || []).length ? `<div class="muted">Dirigeants : ${esc(c.directors.join(", "))}</div>` : ""}</div>`).join("");
   h += `<div class="muted">Clique un nœud entreprise du graphe pour ouvrir sa fiche.</div></div>`;
   out.innerHTML = h;
+  out.insertAdjacentHTML("beforeend", `<button id="co-export" style="margin-top:8px">📋 Exporter (.md)</button>`);
+  $("co-export").onclick = () => downloadText(`entreprise-${r.query.replace(/[^a-z0-9]+/gi, "_")}.md`, dataToMarkdown("Entreprise — " + r.query, r));
   r.companies.slice(0, 15).forEach((c) => G.add("company", c.url || c.name, `🏢 ${c.name}`, c.url));
 }
 
@@ -505,6 +507,8 @@ async function runFlight() {
   }).join("");
   h += `</div>`;
   out.innerHTML = h;
+  out.insertAdjacentHTML("beforeend", `<button id="fl-export" style="margin-top:8px">📋 Exporter (.md)</button>`);
+  $("fl-export").onclick = () => downloadText(`vol-${r.query.replace(/[^a-z0-9]+/gi, "_")}.md`, dataToMarkdown("Vol — " + r.query, r));
   r.aircraft.forEach((a) => G.add("flight", a.icao24, `✈️ ${a.callsign || a.icao24}`, a.map_url));
 }
 

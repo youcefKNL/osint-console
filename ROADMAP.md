@@ -153,6 +153,11 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
   réseau redondants). Liens rendus dans la fiche, le graphe et l'export `.md`. La fiche couvre enfin
   autant que la carte Pseudo.
 
+- ~~**Export .md partout + libellé corrigé**~~ — ✅ fait (v0.47.0) : boutons « Exporter (.md) » aussi
+  sur les cartes Entreprise et Vol (les 5 cartes sont désormais exportables via `dataToMarkdown`).
+  Au passage, correction d'un libellé périmé (« OpenCorporates » → « annuaire des entreprises »,
+  le back utilise l'API gouv française).
+
 ### Backlog sources gratuites (prochains crans de la boucle)
 - **PyPI (auteur)** — pseudo → paquets. ⚠️ pas d'API user→paquets sans clé (libraries.io exige une
   clé) ; piste : page profil HTML `pypi.org/user/<u>/` (parsing léger) ou laisser de côté.
