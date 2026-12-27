@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.14.0";
+const APP_VERSION = "0.15.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -175,11 +175,13 @@ async function runBreach() {
     <div class="chips" id="rebond-chips">${cands.map((c) => `<a class="chip" href="#" data-pseudo="${esc(c)}">🔎 ${esc(c)}</a>`).join("")}</div>
     <div class="muted" id="rebond-gh">Recherche du compte GitHub lié à l'email…</div></div>`);
   out.querySelectorAll("#rebond-chips a[data-pseudo]").forEach(bindChip);
+  let ghLogin = "";
   try {
     const gh = await postJSON("/api/osint/github-by-email", { email });
     if (breachSeq === myRun) {
       const note = document.getElementById("rebond-gh");
       const box = document.getElementById("rebond-chips");
+      ghLogin = gh.login || "";
       if (gh.login) {
         if (box && !box.querySelector(`a[data-pseudo="${CSS.escape(gh.login)}"]`)) {
           box.insertAdjacentHTML("afterbegin", `<a class="chip" href="#" data-pseudo="${esc(gh.login)}" style="border-color:#4aa3ff;color:#4aa3ff">🐙 ${esc(gh.login)} · via GitHub</a>`);
@@ -192,6 +194,22 @@ async function runBreach() {
       }
     }
   } catch (e) {}
+  // Correctif « aucune visu » : depuis l'email, afficher DIRECTEMENT les comptes du meilleur pseudo.
+  const best = ghLogin || cands[0];
+  if (best) {
+    try {
+      const u = await postJSON("/api/osint/usernames", { username: best });
+      if (breachSeq === myRun) {
+        const present = (u.results || []).filter((x) => x.exists === true);
+        const links = present.map((x) => `<a class="chip" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.site)}</a>`).join("");
+        out.insertAdjacentHTML("afterbegin", `<div class="block"><h4>👤 Comptes au nom « ${esc(best)} » — ${present.length} trouvé(s)</h4>
+          <div class="muted">Présence publique du pseudo, dérivé de l'email (à confirmer : certains sites répondent « présent » par défaut). Clique un pseudo du bloc Rebond pour l'analyse complète.</div>
+          <div class="chips">${links || "<span class='muted'>aucun</span>"}</div></div>`);
+        const uId = G.add("username", best); G.link(eId, uId);
+        present.forEach((x) => G.link(uId, G.add("account", x.url, x.site, x.url)));
+      }
+    } catch (e) {}
+  }
   try {
     const gv = await postJSON("/api/osint/gravatar", { email });
     if (gv.exists && breachSeq === myRun) {
