@@ -36,7 +36,7 @@ Taxonomie issue de la recherche initiale (osintguide, SpiderFoot, cartes OSINT).
 | **Cryptomonnaie** | ✅ | Bitcoin (blockchain.info) + Ethereum/ENS (Blockscout) ; autres chaînes plus tard |
 | **Documents / métadonnées** | ✅ | Images, vidéo, **PDF + Office** (auteur, logiciel, société, dates) |
 | **Fuites / dark web** | ✅ | Fuites (3 sources) + liens de recherche dark web/pastes (Ahmia, Intelligence X…) |
-| **Threat intelligence** | 🟡 | CVE via Shodan ; réputation IP/domaine/fichier (VT, AbuseIPDB) non |
+| **Threat intelligence** | 🟡 | CVE via Shodan ; **réputation IP (AbuseIPDB, option)** ; VT/Censys non |
 | **Entreprises / registres** | ❌ | RDAP whois seulement ; pas de registre société |
 | **Transport (vols, navires)** | ❌ | Non (niche) |
 | **Surveillance** | ✅ | Veille email/domaine/IP avec détection de nouveauté |
@@ -63,7 +63,8 @@ Puissantes mais nécessitent une inscription. À brancher derrière une clé sai
 
 - **Shodan (complet)** — services, bannières, historique, bien au-delà d'InternetDB.
 - **VirusTotal** — réputation domaine / IP / fichier, résolutions passives.
-- **AbuseIPDB** — score d'abus d'une IP, catégories de signalements.
+- ~~**AbuseIPDB**~~ — ✅ fait (v0.16.0) : score d'abus (0-100), signalements, ISP/usage/domaine
+  dans la carte IP ; clé optionnelle (Réglages, locale, modèle HIBP). Le domaine devient un nœud.
 - **Censys** — vue hôtes/certificats complémentaire de Shodan.
 - **Hunter.io / EmailRep** — emails d'un domaine, réputation d'un email.
 

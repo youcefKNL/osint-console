@@ -926,12 +926,35 @@ def _reverse_ip(ip: str) -> list[str]:
     return sorted({l.strip().lower() for l in txt.splitlines() if l.strip() and "." in l})[:60]
 
 
+def abuseipdb_intel(ip: str) -> dict:
+    """Réputation d'une IP via AbuseIPDB (clé gratuite, 1000 checks/j). {} si pas de clé ou rien.
+    Modèle HIBP : clé saisie dans Réglages, stockée en local, jamais versionnée ni renvoyée."""
+    from . import db
+    key = db.get_setting("abuseipdb_api_key", "").strip()
+    if not key:
+        return {}
+    url = "https://api.abuseipdb.com/api/v2/check?maxAgeInDays=90&ipAddress=" + urllib.parse.quote(ip)
+    try:
+        req = urllib.request.Request(url, headers={**UA, "Key": key, "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            data = (json.load(r) or {}).get("data") or {}
+    except Exception:
+        return {}
+    if not data:
+        return {}
+    return {"score": data.get("abuseConfidenceScore", 0), "reports": data.get("totalReports", 0),
+            "isp": data.get("isp", ""), "domain": data.get("domain", ""),
+            "usage": data.get("usageType", ""), "country": data.get("countryCode", ""),
+            "tor": bool(data.get("isTor")), "last_reported": (data.get("lastReportedAt") or "")[:10]}
+
+
 def ip_intel(ip: str) -> dict:
     """Tout sur une IP, en vrai, dans l'app : géoloc + domaines hébergés + CVE connues (Shodan) + RDAP."""
     sdb = _shodan_internetdb(ip)
     rdap = _rdap("ip", ip)
     geo = _ip_geo(ip)
     reverse = _reverse_ip(ip)
+    abuse = abuseipdb_intel(ip)
     exploitable = []
     if sdb.get("ports"):
         exploitable.append({"action": "nuclei-web", "arg": ip,
@@ -939,8 +962,10 @@ def ip_intel(ip: str) -> dict:
     sources = ["ip-api.com", "Shodan InternetDB", "RDAP"]
     if reverse:
         sources.append("HackerTarget (reverse IP)")
+    if abuse:
+        sources.append("AbuseIPDB")
     return {"checked": True, "ip": ip, "shodan": sdb, "rdap": rdap, "geo": geo,
-            "reverse": reverse, "sources": sources, "exploitable": exploitable}
+            "reverse": reverse, "abuse": abuse, "sources": sources, "exploitable": exploitable}
 
 
 def _crtsh_subs(domain: str) -> list[str]:

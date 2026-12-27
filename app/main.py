@@ -84,6 +84,7 @@ class WatchIdReq(BaseModel):
 
 class SettingsReq(BaseModel):
     hibp_api_key: str = Field(default="", max_length=256)
+    abuseipdb_api_key: str = Field(default="", max_length=256)
 
 
 # ───────────────────────── OSINT ─────────────────────────
@@ -226,15 +227,22 @@ async def api_watch_check_all() -> dict:
 # ───────────────────────── réglages / KB ─────────────────────────
 @app.get("/api/settings")
 def api_get_settings() -> dict:
-    """État des réglages — ne renvoie JAMAIS la clé en clair."""
-    k = db.get_setting("hibp_api_key", "")
-    return {"hibp_configured": bool(k)}
+    """État des réglages — ne renvoie JAMAIS les clés en clair."""
+    return {"hibp_configured": bool(db.get_setting("hibp_api_key", "")),
+            "abuseipdb_configured": bool(db.get_setting("abuseipdb_api_key", ""))}
 
 
 @app.post("/api/settings")
 def api_set_settings(req: SettingsReq) -> dict:
-    db.set_setting("hibp_api_key", req.hibp_api_key.strip())
-    return {"ok": True, "hibp_configured": bool(req.hibp_api_key.strip())}
+    # On n'écrit une clé que si elle est fournie : un champ vide laisse la clé en place
+    # (évite d'effacer l'autre clé en enregistrant un seul champ).
+    if req.hibp_api_key.strip():
+        db.set_setting("hibp_api_key", req.hibp_api_key.strip())
+    if req.abuseipdb_api_key.strip():
+        db.set_setting("abuseipdb_api_key", req.abuseipdb_api_key.strip())
+    return {"ok": True,
+            "hibp_configured": bool(db.get_setting("hibp_api_key", "")),
+            "abuseipdb_configured": bool(db.get_setting("abuseipdb_api_key", ""))}
 
 
 @app.get("/api/kb")

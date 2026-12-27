@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.15.0";
+const APP_VERSION = "0.16.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -295,12 +295,19 @@ async function runIp() {
   if (g.org || g.isp) h += `<div class="kv muted">Opérateur : ${esc(g.org || g.isp)} ${esc(g.as || "")}</div>`;
   const rev = r.reverse || [];
   if (rev.length) h += `<div class="kv">🔁 ${rev.length} domaine(s) hébergé(s) sur cette IP : ${esc(rev.slice(0, 30).join(", "))}${rev.length > 30 ? " …" : ""} <span class="muted">(clique un nœud domaine du graphe pour rebondir)</span></div>`;
+  const ab = r.abuse;
+  if (ab) {
+    const cls = ab.score >= 50 ? "alert" : ab.score > 0 ? "kv" : "kv muted";
+    h += `<div class="${cls}">🛡️ AbuseIPDB : score d'abus <b>${ab.score}/100</b> · ${ab.reports} signalement(s)${ab.last_reported ? ` (dernier ${esc(ab.last_reported)})` : ""}${ab.tor ? " · nœud Tor" : ""}</div>`;
+    if (ab.isp || ab.usage || ab.domain) h += `<div class="kv muted">${esc([ab.isp, ab.usage, ab.domain].filter(Boolean).join(" · "))}</div>`;
+  }
   out.innerHTML = h + `</div>`;
   const ipId = G.add("ip", ip);
   if (g.lat != null && g.maps) G.link(ipId, G.add("gps", `${g.lat},${g.lon}`, `📍 ${g.city || g.country || "localisation"}`, g.maps));
   (s.hostnames || []).forEach((h2) => G.link(ipId, G.add("host", h2)));
   (s.vulns || []).slice(0, 20).forEach((v) => G.link(ipId, G.add("vuln", v)));
   rev.slice(0, 30).forEach((d) => G.link(ipId, G.add("domain", d)));
+  if (ab && ab.domain) G.link(ipId, G.add("domain", ab.domain));
 }
 
 /* ───────── Photo / Vidéo ───────── */
@@ -435,9 +442,12 @@ async function watchCheckAll() {
 async function loadSettings() {
   try { const r = await (await fetch("/api/settings")).json(); $("hibp-state").textContent = "HIBP : " + (r.hibp_configured ? "clé ✓" : "aucune clé"); } catch (e) {}
 }
-async function saveHibp() {
-  await postJSON("/api/settings", { hibp_api_key: $("hibp-key").value.trim() });
-  $("hibp-key").value = ""; $("settings").hidden = true; loadSettings();
+async function saveKeys() {
+  await postJSON("/api/settings", {
+    hibp_api_key: $("hibp-key").value.trim(),
+    abuseipdb_api_key: $("abuseipdb-key").value.trim(),
+  });
+  $("hibp-key").value = ""; $("abuseipdb-key").value = ""; $("settings").hidden = true; loadSettings();
 }
 
 /* ───────── init ───────── */
@@ -463,7 +473,7 @@ window.addEventListener("DOMContentLoaded", () => {
   $("watch-add-btn").onclick = watchAdd; bindEnter("watch-value", watchAdd);
   $("watch-checkall").onclick = watchCheckAll;
   $("settings-btn").onclick = () => { $("settings").hidden = !$("settings").hidden; };
-  $("hibp-save").onclick = saveHibp;
+  $("hibp-save").onclick = saveKeys; $("abuseipdb-save").onclick = saveKeys;
   loadWatch(); loadSettings();
   fetch("/api/health").then((r) => r.json()).then((h) => { $("ffprobe-state").textContent = h.ffprobe ? "ffprobe ✓ (vidéo active)" : "ffprobe absent (vidéo désactivée)"; }).catch(() => {});
 });
