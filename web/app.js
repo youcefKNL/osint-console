@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.2.0";
+const APP_VERSION = "0.3.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -13,6 +13,53 @@ function linkChips(list) {
   return (list || []).map((x) => `<a class="chip" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.label || x.site)}</a>`).join("");
 }
 function sevBadge(sev) { return `<span class="sev ${SEVC[sev] || "info"}">${esc(sev)}</span>`; }
+
+/* ───────── Graphe d'enquête (pivot : clic sur un nœud = relance le bon module) ───────── */
+const GROUPS = {
+  person: { color: "#d7e0ea", label: "Identifiant" }, email: { color: "#f0b429", label: "Email" },
+  username: { color: "#39d0d8", label: "Pseudo" }, account: { color: "#4aa3ff", label: "Compte trouvé" },
+  domain: { color: "#36d17a", label: "Domaine" }, host: { color: "#2a9fa6", label: "Sous-domaine" },
+  ip: { color: "#a78bfa", label: "IP" }, breach: { color: "#ff4d5e", label: "Fuite" },
+  vuln: { color: "#ff7a45", label: "CVE" }, gps: { color: "#ffd84a", label: "GPS" },
+};
+const G = {
+  nodes: null, edges: null, net: null,
+  ok() { return !!this.net; },
+  init() {
+    if (!window.vis) { $("graph").innerHTML = `<div class="muted" style="padding:16px">Graphe indisponible (librairie non chargée — vérifie ta connexion).</div>`; return; }
+    this.nodes = new vis.DataSet(); this.edges = new vis.DataSet();
+    const groups = {};
+    for (const [k, v] of Object.entries(GROUPS)) groups[k] = { color: { background: v.color, border: v.color }, font: { color: "#0b0f14" } };
+    this.net = new vis.Network($("graph"), { nodes: this.nodes, edges: this.edges }, {
+      groups,
+      nodes: { shape: "dot", size: 14, borderWidth: 2, font: { color: "#d7e0ea", size: 13 } },
+      edges: { color: { color: "#2a3a48", highlight: "#39d0d8" }, smooth: { type: "continuous" }, width: 1.5 },
+      physics: { barnesHut: { gravitationalConstant: -9000, springLength: 110 }, stabilization: { iterations: 120 } },
+      interaction: { hover: true },
+    });
+    this.net.on("click", (p) => { if (p.nodes.length) this.pivot(this.nodes.get(p.nodes[0])); });
+    $("graph-legend").innerHTML = Object.values(GROUPS).map((v) => `<span><i style="background:${v.color}"></i>${esc(v.label)}</span>`).join("");
+  },
+  add(type, value, label, url) {
+    if (!this.ok() || !value) return null;
+    const id = type + ":" + value;
+    if (!this.nodes.get(id)) this.nodes.add({ id, label: label || String(value), group: type, type, val: value, url: url || "" });
+    return id;
+  },
+  link(a, b) { if (this.ok() && a && b && a !== b && !this.edges.get(a + "→" + b)) this.edges.add({ id: a + "→" + b, from: a, to: b }); },
+  reset() { if (this.ok()) { this.nodes.clear(); this.edges.clear(); } },
+  pivot(n) {
+    if (!n) return;
+    const run = (id, fn) => { $(id).value = n.val; fn(); };
+    switch (n.type) {
+      case "email": run("b-email", runBreach); break;
+      case "username": run("p-username", runPersonLive); break;
+      case "domain": case "host": run("d-val", runDomain); break;
+      case "ip": run("i-val", runIp); break;
+      case "account": case "gps": if (n.url) window.open(n.url, "_blank", "noopener"); break;
+    }
+  },
+};
 
 /* ───────── Personne ───────── */
 async function runPerson() {
@@ -29,6 +76,8 @@ async function runPerson() {
   if (r.dorks?.length) h += `<div class="block"><h4>Dorks / recherches</h4><div class="chips">${linkChips(r.dorks)}</div></div>`;
   if (r.breach_links?.length) h += `<div class="block"><h4>Fuites</h4><div class="chips">${linkChips(r.breach_links)}</div></div>`;
   out.innerHTML = h || `<div class="muted">Aucune piste.</div>`;
+  const seeds = [["email", body.email], ["username", body.username], ["domain", body.domain]].filter(([, v]) => v);
+  if (seeds.length) { const hub = G.add(seeds[0][0], seeds[0][1]); seeds.slice(1).forEach(([t, v]) => G.link(hub, G.add(t, v))); }
 }
 async function runPersonLive() {
   const u = $("p-username").value.trim();
@@ -42,6 +91,8 @@ async function runPersonLive() {
     return `<a class="live ${cls}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${dot} ${esc(x.site)} <span class="st">${esc(x.status)}</span></a>`;
   }).join("");
   out.innerHTML = `<div class="block"><h4>Présence en direct — « ${esc(u)} »</h4><div class="live-grid">${rows}</div></div>`;
+  const uId = G.add("username", u);
+  (r.results || []).filter((x) => x.exists === true).forEach((x) => G.link(uId, G.add("account", x.url, x.site, x.url)));
 }
 
 /* ───────── Fuites email ───────── */
@@ -61,6 +112,8 @@ async function runBreach() {
       <div class="muted">${esc(b.data || "")}</div>
       <div class="src">${esc(b.source || "")}</div></div>`).join("");
   out.innerHTML = h + `</div>`;
+  const eId = G.add("email", email);
+  (r.breaches || []).slice(0, 40).forEach((b) => G.link(eId, G.add("breach", b.name)));
 }
 
 /* ───────── Mot de passe ───────── */
@@ -88,6 +141,8 @@ async function runDomain() {
   h += `<div class="muted">Sources : ${esc((r.sources || []).join(", "))}</div>`;
   h += (r.hosts || []).slice(0, 80).map((x) => `<div class="hostrow"><b>${esc(x.host)}</b> <span class="muted">${esc((x.ips || []).join(", "))}</span></div>`).join("");
   out.innerHTML = h + `</div>`;
+  const dId = G.add("domain", r.domain);
+  (r.hosts || []).slice(0, 60).forEach((x) => { const hId = G.add("host", x.host); G.link(dId, hId); (x.ips || []).forEach((ip) => G.link(hId, G.add("ip", ip))); });
 }
 
 /* ───────── IP ───────── */
@@ -104,6 +159,9 @@ async function runIp() {
   if ((s.hostnames || []).length) h += `<div class="kv">Hostnames : ${esc(s.hostnames.join(", "))}</div>`;
   if ((s.cpes || []).length) h += `<div class="kv muted">CPE : ${esc(s.cpes.join(", "))}</div>`;
   out.innerHTML = h + `</div>`;
+  const ipId = G.add("ip", ip);
+  (s.hostnames || []).forEach((h2) => G.link(ipId, G.add("host", h2)));
+  (s.vulns || []).slice(0, 20).forEach((v) => G.link(ipId, G.add("vuln", v)));
 }
 
 /* ───────── Photo / Vidéo ───────── */
@@ -119,6 +177,7 @@ function renderMeta(out, r) {
     h += `<div class="chips">${linkChips([...(det.reverse_search || []), ...(det.maps || []), ...(det.sun || [])])}</div></div>`;
   }
   out.innerHTML = h + `</div>`;
+  if (r.gps) G.add("gps", `${r.gps.lat},${r.gps.lon}`, "📍 GPS", r.gps.maps);
 }
 async function uploadMeta(url, file, out) {
   setBusy(out, true, "Analyse…");
@@ -197,6 +256,8 @@ async function saveHibp() {
 function bindEnter(id, fn) { $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") fn(); }); }
 window.addEventListener("DOMContentLoaded", () => {
   $("ver").textContent = "v" + APP_VERSION;
+  G.init();
+  $("graph-clear").onclick = () => G.reset();
   $("p-go").onclick = runPerson; $("p-live").onclick = runPersonLive;
   $("b-go").onclick = runBreach; bindEnter("b-email", runBreach);
   $("pw-go").onclick = runPwned; bindEnter("pw-val", runPwned);

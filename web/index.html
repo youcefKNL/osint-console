@@ -48,6 +48,16 @@ Sources publiques et gratuites uniquement. Le mot de passe testé n'est <b>jamai
   <div id="watch-list" class="watch-list"></div>
 </section>
 
+<!-- Graphe d'enquête (pivot) -->
+<section class="graph-panel">
+  <div class="graph-head">
+    <h3>🕸️ Graphe d'enquête <span class="sub">— chaque trouvaille devient un nœud ; clique un nœud pour rebondir dessus</span></h3>
+    <button id="graph-clear" class="ghost">🧹 Vider</button>
+  </div>
+  <div id="graph"></div>
+  <div id="graph-legend" class="graph-legend"></div>
+</section>
+
 <!-- Outils OSINT -->
 <section class="grid">
   <!-- Personne -->
@@ -138,6 +148,7 @@ Sources publiques et gratuites uniquement. Le mot de passe testé n'est <b>jamai
 </section>
 
 <footer class="foot">OSINT Console — usage autorisé uniquement. <span id="ffprobe-state"></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>
