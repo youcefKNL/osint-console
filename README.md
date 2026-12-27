@@ -1,5 +1,7 @@
 # OSINT Console
 
+[![CI](https://github.com/youcefKNL/osint-console/actions/workflows/ci.yml/badge.svg)](https://github.com/youcefKNL/osint-console/actions/workflows/ci.yml)
+
 Boîte à outils d'investigation en **sources ouvertes (OSINT)**, auto-hébergée, légère.
 Extraite du module OSINT de RedOps pour être améliorée de façon autonome.
 

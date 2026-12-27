@@ -112,6 +112,8 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
 - ~~**Suite de tests**~~ — ✅ fait (v0.34.0) : `tests/test_osint.py` (hors-ligne) couvre l'empreinte
   SSH (vecteur fixe), les gardes sur entrée vide et la construction des liens. Lançable avec pytest
   ou en direct (`python tests/test_osint.py`). Filet anti-régression.
+- ~~**Intégration continue**~~ — ✅ fait (v0.35.0) : workflow GitHub Actions (`.github/workflows/ci.yml`)
+  qui installe les dépendances, compile et lance les tests hors-ligne à chaque push/PR. Badge au README.
 
 ---
 
