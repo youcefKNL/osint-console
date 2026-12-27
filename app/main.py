@@ -60,6 +60,10 @@ class BtcReq(BaseModel):
     address: str = Field(min_length=24, max_length=90)
 
 
+class EthReq(BaseModel):
+    address: str = Field(min_length=40, max_length=64)
+
+
 class DomainReq(BaseModel):
     domain: str = Field(min_length=3, max_length=253)
 
@@ -110,6 +114,12 @@ def api_phone(req: PhoneReq) -> dict:
 def api_bitcoin(req: BtcReq) -> dict:
     """Analyse d'une adresse Bitcoin (gratuit, sans clé)."""
     return osint.bitcoin_intel(req.address.strip())
+
+
+@app.post("/api/osint/eth")
+def api_eth(req: EthReq) -> dict:
+    """Analyse d'une adresse Ethereum (gratuit, sans clé)."""
+    return osint.eth_intel(req.address.strip())
 
 
 @app.post("/api/osint/username-extra")

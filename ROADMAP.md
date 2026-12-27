@@ -33,7 +33,7 @@ Taxonomie issue de la recherche initiale (osintguide, SpiderFoot, cartes OSINT).
 | **Cartes / géoloc** | ✅ | Géoloc IP + GPS photo → liens carte + nœuds |
 | **Archives** | ✅ | Wayback (1re/dernière capture) |
 | **Code / dépôts** | ✅ | GitHub (profil, blog, email éventuel) |
-| **Cryptomonnaie** | 🟡 | Bitcoin (blockchain.info) ; pas encore Ethereum / autres chaînes |
+| **Cryptomonnaie** | ✅ | Bitcoin (blockchain.info) + Ethereum/ENS (Blockscout) ; autres chaînes plus tard |
 | **Documents / métadonnées** | ✅ | Images, vidéo, **PDF + Office** (auteur, logiciel, société, dates) |
 | **Fuites / dark web** | 🟡 | Fuites oui ; recherche dark web (.onion) non |
 | **Threat intelligence** | 🟡 | CVE via Shodan ; réputation IP/domaine/fichier (VT, AbuseIPDB) non |
@@ -50,8 +50,8 @@ Taxonomie issue de la recherche initiale (osintguide, SpiderFoot, cartes OSINT).
 - ~~**Métadonnées PDF / Office**~~ — ✅ fait (v0.9.0) : carte Document, Office en stdlib, PDF via pypdf.
 - ~~**Email → délivrabilité & fournisseur**~~ — ✅ fait (v0.10.0) : MX présents = adresse plausible
   + fournisseur mail, dans la carte Fuites ; le domaine devient un nœud pivotable.
-- **Ethereum / chaînes EVM** — solde + nb de transactions via une API publique sans clé
-  (ex. blockchair/ethplorer en lecture). Symétrique du module Bitcoin.
+- ~~**Ethereum / chaînes EVM**~~ — ✅ fait (v0.11.0) : solde, transactions, **nom ENS** et valeur USD
+  via Blockscout (sans clé). Le nom ENS devient un nœud pivotable.
 - **Recherche dark web** — requête sur un moteur .onion indexé en clearweb (Ahmia) :
   liens vers des mentions, sans jamais scraper ni contourner de protection.
 - **Reverse image** — enrichir la carte Photo avec des liens de recherche inversée

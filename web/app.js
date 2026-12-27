@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.10.0";
+const APP_VERSION = "0.11.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -21,7 +21,7 @@ const GROUPS = {
   domain: { color: "#36d17a", label: "Domaine" }, host: { color: "#2a9fa6", label: "Sous-domaine" },
   ip: { color: "#a78bfa", label: "IP" }, breach: { color: "#ff4d5e", label: "Fuite" },
   vuln: { color: "#ff7a45", label: "CVE" }, gps: { color: "#ffd84a", label: "GPS" },
-  bitcoin: { color: "#f7931a", label: "Bitcoin" },
+  bitcoin: { color: "#f7931a", label: "Bitcoin" }, eth: { color: "#627eea", label: "Ethereum" },
 };
 const G = {
   nodes: null, edges: null, net: null,
@@ -57,7 +57,7 @@ const G = {
       case "username": run("p-username", runPersonLive); break;
       case "domain": case "host": run("d-val", runDomain); break;
       case "ip": run("i-val", runIp); break;
-      case "account": case "gps": case "bitcoin": if (n.url) window.open(n.url, "_blank", "noopener"); break;
+      case "account": case "gps": case "bitcoin": case "eth": if (n.url) window.open(n.url, "_blank", "noopener"); break;
     }
   },
 };
@@ -305,6 +305,22 @@ async function runBitcoin() {
   G.add("bitcoin", r.address, `₿ ${r.address.slice(0, 10)}…`, r.url);
 }
 
+/* ───────── Ethereum ───────── */
+async function runEth() {
+  const a = $("eth-val").value.trim();
+  const out = $("eth-out");
+  if (!a) { $("eth-val").focus(); return; }
+  setBusy(out, true, "Interrogation Blockscout…");
+  const r = await postJSON("/api/osint/eth", { address: a });
+  if (!r.address) { out.innerHTML = `<div class="warn">Adresse introuvable ou service injoignable.</div>`; return; }
+  out.innerHTML = `<div class="block"><h4>⟠ ${esc(r.address)}${r.ens ? ` <span class="sev info">${esc(r.ens)}</span>` : ""}</h4>
+    <div class="kv"><span class="muted">Solde :</span> <b>${r.balance_eth} ETH</b>${r.usd != null ? ` <span class="muted">(≈ ${r.usd.toLocaleString("fr")} $)</span>` : ""}</div>
+    ${r.tx_count != null ? `<div class="kv"><span class="muted">Transactions :</span> ${r.tx_count.toLocaleString("fr")}</div>` : ""}
+    <div class="chips"><a class="chip" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Explorer</a></div></div>`;
+  const id = G.add("eth", r.address, `⟠ ${r.ens || r.address.slice(0, 10) + "…"}`, r.url);
+  if (r.ens) G.link(id, G.add("account", "https://app.ens.domains/" + r.ens, r.ens, "https://app.ens.domains/" + r.ens));
+}
+
 /* ───────── Surveillance ───────── */
 function timeAgo(iso) {
   if (!iso) return "jamais contrôlé";
@@ -384,6 +400,7 @@ window.addEventListener("DOMContentLoaded", () => {
   $("i-go").onclick = runIp; bindEnter("i-val", runIp);
   $("tel-go").onclick = runPhone; bindEnter("tel-val", runPhone);
   $("btc-go").onclick = runBitcoin; bindEnter("btc-val", runBitcoin);
+  $("eth-go").onclick = runEth; bindEnter("eth-val", runEth);
   $("ph-pick").onclick = () => $("ph-file").click();
   $("ph-file").onchange = (e) => { const f = e.target.files[0]; if (f) { $("ph-name").textContent = f.name; uploadMeta("/api/osint/photo", f, $("ph-out")); } };
   $("doc-pick").onclick = () => $("doc-file").click();

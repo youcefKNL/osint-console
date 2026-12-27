@@ -551,6 +551,30 @@ def username_extras(username: str) -> dict:
     return {"hackernews": _hn_user(username), "devto": _devto_user(username)}
 
 
+def eth_intel(addr: str) -> dict:
+    """Adresse Ethereum via Blockscout (gratuit, sans clé) : solde, transactions, nom ENS, valeur USD."""
+    base = "https://eth.blockscout.com/api/v2/addresses/" + urllib.parse.quote(addr)
+    try:
+        data, st = _http_json(base, timeout=12)
+    except Exception:
+        return {}
+    if st != 200 or not isinstance(data, dict) or not data.get("hash"):
+        return {}
+    bal = int(data.get("coin_balance") or 0) / 1e18
+    rate = data.get("exchange_rate")
+    h = data.get("hash", addr)
+    out = {"address": h, "balance_eth": round(bal, 6), "ens": data.get("ens_domain_name") or "",
+           "usd": round(bal * float(rate), 2) if rate else None, "tx_count": None,
+           "url": "https://eth.blockscout.com/address/" + urllib.parse.quote(h)}
+    try:
+        c, cst = _http_json(base + "/counters", timeout=8)
+        if cst == 200 and isinstance(c, dict):
+            out["tx_count"] = int(c.get("transactions_count") or 0)
+    except Exception:
+        pass
+    return out
+
+
 def github_intel(username: str) -> dict:
     """Profil GitHub public (gratuit, sans clé ; ~60 req/h) : nom, bio, société, blog, email parfois."""
     try:
