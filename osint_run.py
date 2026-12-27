@@ -51,6 +51,8 @@ async def run_pseudo(pseudo: str, delay: float) -> None:
               f" ({gh.get('repos', 0)} dépôts, {gh.get('followers', 0)} abonnés)")
         for k in gh.get("ssh_keys", []):
             print(f"    clé SSH {k.get('type', '')} : {k.get('fingerprint', '')}")
+        for g in gh.get("gists", []):
+            print(f"    gist : {g['url']} — {g.get('description') or ', '.join(g.get('files', [])) or 'sans titre'}")
     _pause(delay)
 
     ex = osint.username_extras(pseudo)

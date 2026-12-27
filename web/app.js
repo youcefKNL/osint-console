@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.43.0";
+const APP_VERSION = "0.44.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -114,8 +114,10 @@ async function runPersonLive() {
         gh.twitter && { label: "@" + gh.twitter, url: "https://x.com/" + gh.twitter }].filter(Boolean));
       const keys = (gh.ssh_keys || []).length
         ? `<div class="muted" style="margin-top:6px">🔑 ${gh.ssh_keys.length} clé(s) SSH publique(s) — ${gh.ssh_keys.map((k) => esc(k.fingerprint || k.type)).join(", ")}</div>` : "";
+      const gists = (gh.gists || []).length
+        ? `<div style="margin-top:6px">📝 ${gh.gists.length} gist(s) public(s) : <span class="chips">${gh.gists.map((g) => `<a class="chip" href="${esc(g.url)}" target="_blank" rel="noopener noreferrer" title="${esc((g.files || []).join(", "))}">${esc(g.description || (g.files || [])[0] || "gist")}</a>`).join("")}</span></div>` : "";
       out.insertAdjacentHTML("beforeend", `<div class="block"><h4>🐙 GitHub — ${esc(gh.login)}</h4>
-        <div class="grav"><img class="grav-av" src="${esc(gh.avatar)}" alt=""/><div>${facts}<div class="chips">${links}</div>${keys}</div></div></div>`);
+        <div class="grav"><img class="grav-av" src="${esc(gh.avatar)}" alt=""/><div>${facts}<div class="chips">${links}</div>${keys}${gists}</div></div></div>`);
       const ghId = G.add("account", gh.url, "GitHub:" + gh.login, gh.url); G.link(uId, ghId);
       if (gh.email) G.link(ghId, G.add("email", gh.email));
       if (blogUrl) { try { G.link(ghId, G.add("domain", new URL(blogUrl).hostname.replace(/^www\./, ""))); } catch (e) {} }

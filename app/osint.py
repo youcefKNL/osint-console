@@ -756,7 +756,8 @@ def github_intel(username: str) -> dict:
             "repos": data.get("public_repos", 0), "followers": data.get("followers", 0),
             "created": (data.get("created_at") or "")[:10],
             "url": data.get("html_url") or ("https://github.com/" + username),
-            "avatar": data.get("avatar_url") or "", "ssh_keys": _github_ssh_keys(login or username)}
+            "avatar": data.get("avatar_url") or "", "ssh_keys": _github_ssh_keys(login or username),
+            "gists": _github_gists(login or username)}
 
 
 def _ssh_fingerprint(key_line: str) -> str:
@@ -784,6 +785,22 @@ def _github_ssh_keys(login: str) -> list:
         if len(line.split()) < 2:
             continue
         out.append({"type": line.split()[0], "fingerprint": _ssh_fingerprint(line)})
+    return out
+
+
+def _github_gists(login: str, limit: int = 8) -> list:
+    """Gists publics d'un compte GitHub (sans clé) : description, fichiers, URL — fuites de code/notes."""
+    try:
+        data, st = _http_json("https://api.github.com/users/" + urllib.parse.quote(login)
+                              + "/gists?per_page=" + str(limit), timeout=8)
+    except Exception:
+        return []
+    if st != 200 or not isinstance(data, list):
+        return []
+    out = []
+    for g in data[:limit]:
+        out.append({"url": g.get("html_url"), "description": (g.get("description") or "")[:120],
+                    "files": list((g.get("files") or {}).keys())[:5], "created": (g.get("created_at") or "")[:10]})
     return out
 
 

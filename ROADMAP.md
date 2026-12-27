@@ -140,10 +140,14 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
   `pseudo@instance`. Remonte abonnés, date, bio et surtout les **champs vérifiés** (GitHub, site
   perso…) comme nœuds pivotables. Limite assumée : un pseudo nu n'est cherché que sur mastodon.social.
 
+- ~~**GitHub Gists**~~ — ✅ fait (v0.44.0) : `_github_gists` ajoute les gists publics d'un login à
+  `github_intel` (sans clé, vérifié en live). Description, fichiers, URL — rendus dans la carte
+  GitHub, le CLI et le graphe (fuites de code/notes). 
+
 ### Backlog sources gratuites (prochains crans de la boucle)
 - **PyPI (auteur)** — pseudo → paquets. ⚠️ pas d'API user→paquets sans clé (libraries.io exige une
   clé) ; piste : page profil HTML `pypi.org/user/<u>/` (parsing léger) ou laisser de côté.
-- **GitHub Gists** — gists publics d'un login (API déjà utilisée pour GitHub).
+- **Registres d'entreprises hors France** — selon besoin (UK Companies House a une API à clé gratuite).
 - **Mastodon / fédiverse** — WebFinger `acct:user@instance` → profil, serveur (standard ouvert).
 - **GitHub Gists** — gists publics d'un login (API déjà utilisée pour GitHub).
 - **Autres registres d'entreprises** — au-delà de la France, selon besoin.
