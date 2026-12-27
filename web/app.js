@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.16.0";
+const APP_VERSION = "0.17.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -270,6 +270,13 @@ async function runDomain() {
     if ((dns.ns || []).length) h += `<div class="kv muted">NS : ${esc(dns.ns.join(", "))}</div>`;
     h += `<div class="kv muted">SPF ${dns.spf ? "✅" : "❌"} · DMARC ${dns.dmarc ? "✅" : "❌"}</div>`;
   }
+  const vt = r.vt;
+  if (vt) {
+    const bad = (vt.malicious || 0) + (vt.suspicious || 0);
+    const cls = vt.malicious > 0 ? "alert" : bad > 0 ? "kv" : "kv muted";
+    h += `<div class="${cls}">🛡️ VirusTotal : <b>${vt.malicious}</b> malveillant · ${vt.suspicious} suspect · ${vt.harmless} inoffensif · réputation ${vt.reputation} — <a href="${esc(vt.url)}" target="_blank" rel="noopener noreferrer">détails</a></div>`;
+    if ((vt.categories || []).length) h += `<div class="kv muted">Catégories : ${esc(vt.categories.join(", "))}</div>`;
+  }
   out.innerHTML = h + `</div>`;
   const dId = G.add("domain", r.domain);
   (r.hosts || []).slice(0, 60).forEach((x) => { const hId = G.add("host", x.host); G.link(dId, hId); (x.ips || []).forEach((ip) => G.link(hId, G.add("ip", ip))); });
@@ -446,8 +453,9 @@ async function saveKeys() {
   await postJSON("/api/settings", {
     hibp_api_key: $("hibp-key").value.trim(),
     abuseipdb_api_key: $("abuseipdb-key").value.trim(),
+    vt_api_key: $("vt-key").value.trim(),
   });
-  $("hibp-key").value = ""; $("abuseipdb-key").value = ""; $("settings").hidden = true; loadSettings();
+  $("hibp-key").value = ""; $("abuseipdb-key").value = ""; $("vt-key").value = ""; $("settings").hidden = true; loadSettings();
 }
 
 /* ───────── init ───────── */
@@ -473,7 +481,7 @@ window.addEventListener("DOMContentLoaded", () => {
   $("watch-add-btn").onclick = watchAdd; bindEnter("watch-value", watchAdd);
   $("watch-checkall").onclick = watchCheckAll;
   $("settings-btn").onclick = () => { $("settings").hidden = !$("settings").hidden; };
-  $("hibp-save").onclick = saveKeys; $("abuseipdb-save").onclick = saveKeys;
+  $("hibp-save").onclick = saveKeys; $("abuseipdb-save").onclick = saveKeys; $("vt-save").onclick = saveKeys;
   loadWatch(); loadSettings();
   fetch("/api/health").then((r) => r.json()).then((h) => { $("ffprobe-state").textContent = h.ffprobe ? "ffprobe ✓ (vidéo active)" : "ffprobe absent (vidéo désactivée)"; }).catch(() => {});
 });

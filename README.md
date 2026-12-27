@@ -22,7 +22,7 @@ Extraite du module OSINT de RedOps pour être améliorée de façon autonome.
 - **Rebond email → pseudo** — retrouve le compte **GitHub** lié à l'email (via les commits), propose le pseudo probable,
   et teste ce pseudo en un clic sur ~50 plateformes.
 - **Mot de passe compromis ?** — HIBP Pwned Passwords en k-anonymat.
-- **Domaine** — sous-domaines (crt.sh + HackerTarget), **DNS complet** (MX/NS/SPF/DMARC + fournisseur mail), whois (RDAP), **archive web** (Wayback) et **scans publics** (urlscan.io).
+- **Domaine** — sous-domaines (crt.sh + HackerTarget), **DNS complet** (MX/NS/SPF/DMARC + fournisseur mail), whois (RDAP), **archive web** (Wayback) et **scans publics** (urlscan.io). **Réputation** (VirusTotal) si une clé optionnelle est posée dans Réglages.
 - **IP** — géolocalisation (ip-api.com), **domaines hébergés** (reverse IP), ports ouverts & CVE connues (Shodan InternetDB), RDAP ; tout gratuit, sans clé. **Réputation d'abus** (AbuseIPDB) si une clé optionnelle est posée dans Réglages.
 - **Téléphone** — pays, opérateur, type de ligne, fuseaux & formats, **100% hors-ligne** (lib phonenumbers).
 - **Bitcoin** — solde, nombre de transactions, total reçu/envoyé (blockchain.info).

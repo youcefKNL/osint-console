@@ -36,7 +36,7 @@ Taxonomie issue de la recherche initiale (osintguide, SpiderFoot, cartes OSINT).
 | **Cryptomonnaie** | ✅ | Bitcoin (blockchain.info) + Ethereum/ENS (Blockscout) ; autres chaînes plus tard |
 | **Documents / métadonnées** | ✅ | Images, vidéo, **PDF + Office** (auteur, logiciel, société, dates) |
 | **Fuites / dark web** | ✅ | Fuites (3 sources) + liens de recherche dark web/pastes (Ahmia, Intelligence X…) |
-| **Threat intelligence** | 🟡 | CVE via Shodan ; **réputation IP (AbuseIPDB, option)** ; VT/Censys non |
+| **Threat intelligence** | 🟡 | CVE (Shodan) ; **réputation IP (AbuseIPDB)** et **domaine (VirusTotal)**, option ; Censys/fichier non |
 | **Entreprises / registres** | ❌ | RDAP whois seulement ; pas de registre société |
 | **Transport (vols, navires)** | ❌ | Non (niche) |
 | **Surveillance** | ✅ | Veille email/domaine/IP avec détection de nouveauté |
@@ -62,7 +62,9 @@ Taxonomie issue de la recherche initiale (osintguide, SpiderFoot, cartes OSINT).
 Puissantes mais nécessitent une inscription. À brancher derrière une clé saisie dans Réglages.
 
 - **Shodan (complet)** — services, bannières, historique, bien au-delà d'InternetDB.
-- **VirusTotal** — réputation domaine / IP / fichier, résolutions passives.
+- ~~**VirusTotal**~~ — ✅ fait (v0.17.0, **domaine**) : détections malveillant/suspect/inoffensif,
+  réputation et catégories dans la carte Domaine ; clé optionnelle (Réglages, locale). IP/fichier
+  et résolutions passives : itérations suivantes.
 - ~~**AbuseIPDB**~~ — ✅ fait (v0.16.0) : score d'abus (0-100), signalements, ISP/usage/domaine
   dans la carte IP ; clé optionnelle (Réglages, locale, modèle HIBP). Le domaine devient un nœud.
 - **Censys** — vue hôtes/certificats complémentaire de Shodan.
