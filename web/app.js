@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.5.0";
+const APP_VERSION = "0.6.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -21,6 +21,7 @@ const GROUPS = {
   domain: { color: "#36d17a", label: "Domaine" }, host: { color: "#2a9fa6", label: "Sous-domaine" },
   ip: { color: "#a78bfa", label: "IP" }, breach: { color: "#ff4d5e", label: "Fuite" },
   vuln: { color: "#ff7a45", label: "CVE" }, gps: { color: "#ffd84a", label: "GPS" },
+  bitcoin: { color: "#f7931a", label: "Bitcoin" },
 };
 const G = {
   nodes: null, edges: null, net: null,
@@ -29,10 +30,10 @@ const G = {
     if (!window.vis) { $("graph").innerHTML = `<div class="muted" style="padding:16px">Graphe indisponible (librairie non chargée — vérifie ta connexion).</div>`; return; }
     this.nodes = new vis.DataSet(); this.edges = new vis.DataSet();
     const groups = {};
-    for (const [k, v] of Object.entries(GROUPS)) groups[k] = { color: { background: v.color, border: v.color }, font: { color: "#0b0f14" } };
+    for (const [k, v] of Object.entries(GROUPS)) groups[k] = { color: { background: v.color, border: v.color }, font: { color: "#eef3f9", strokeWidth: 3, strokeColor: "rgba(6,10,16,0.92)" } };
     this.net = new vis.Network($("graph"), { nodes: this.nodes, edges: this.edges }, {
       groups,
-      nodes: { shape: "dot", size: 14, borderWidth: 2, font: { color: "#d7e0ea", size: 13 } },
+      nodes: { shape: "dot", size: 14, borderWidth: 2, font: { color: "#eef3f9", size: 13, strokeWidth: 3, strokeColor: "rgba(6,10,16,0.92)" } },
       edges: { color: { color: "#2a3a48", highlight: "#39d0d8" }, smooth: { type: "continuous" }, width: 1.5 },
       physics: { barnesHut: { gravitationalConstant: -9000, springLength: 110 }, stabilization: { iterations: 120 } },
       interaction: { hover: true },
@@ -56,7 +57,7 @@ const G = {
       case "username": run("p-username", runPersonLive); break;
       case "domain": case "host": run("d-val", runDomain); break;
       case "ip": run("i-val", runIp); break;
-      case "account": case "gps": if (n.url) window.open(n.url, "_blank", "noopener"); break;
+      case "account": case "gps": case "bitcoin": if (n.url) window.open(n.url, "_blank", "noopener"); break;
     }
   },
 };
@@ -93,6 +94,22 @@ async function runPersonLive() {
   out.innerHTML = `<div class="block"><h4>Présence en direct — « ${esc(u)} »</h4><div class="live-grid">${rows}</div></div>`;
   const uId = G.add("username", u);
   (r.results || []).filter((x) => x.exists === true).forEach((x) => G.link(uId, G.add("account", x.url, x.site, x.url)));
+  try {
+    const gh = await postJSON("/api/osint/github", { username: u });
+    if (gh.login) {
+      const facts = [gh.name && `<b>${esc(gh.name)}</b>`, gh.bio && esc(gh.bio), gh.company && "🏢 " + esc(gh.company),
+        gh.location && "📍 " + esc(gh.location), gh.email && "✉️ " + esc(gh.email),
+        `📦 ${gh.repos} dépôts · 👥 ${gh.followers}`].filter(Boolean).join(" · ");
+      const blogUrl = gh.blog ? (/^https?:/.test(gh.blog) ? gh.blog : "https://" + gh.blog) : "";
+      const links = linkChips([{ label: "GitHub", url: gh.url }, blogUrl && { label: gh.blog, url: blogUrl },
+        gh.twitter && { label: "@" + gh.twitter, url: "https://x.com/" + gh.twitter }].filter(Boolean));
+      out.insertAdjacentHTML("beforeend", `<div class="block"><h4>🐙 GitHub — ${esc(gh.login)}</h4>
+        <div class="grav"><img class="grav-av" src="${esc(gh.avatar)}" alt=""/><div>${facts}<div class="chips">${links}</div></div></div></div>`);
+      const ghId = G.add("account", gh.url, "GitHub:" + gh.login, gh.url); G.link(uId, ghId);
+      if (gh.email) G.link(ghId, G.add("email", gh.email));
+      if (blogUrl) { try { G.link(ghId, G.add("domain", new URL(blogUrl).hostname.replace(/^www\./, ""))); } catch (e) {} }
+    }
+  } catch (e) {}
 }
 
 /* ───────── Fuites email ───────── */
@@ -151,9 +168,17 @@ async function runDomain() {
   let h = `<div class="block"><h4>${esc(r.domain)} — ${r.sub_count} sous-domaine(s), ${r.resolved_count} résolu(s)</h4>`;
   h += `<div class="muted">Sources : ${esc((r.sources || []).join(", "))}</div>`;
   h += (r.hosts || []).slice(0, 80).map((x) => `<div class="hostrow"><b>${esc(x.host)}</b> <span class="muted">${esc((x.ips || []).join(", "))}</span></div>`).join("");
+  const wb = r.wayback || {};
+  if (wb.first || wb.last) h += `<div class="kv">🕰️ Archive web : ${esc(wb.first || "?")} → ${esc(wb.last || "?")} — <a href="${esc(wb.url)}" target="_blank" rel="noopener noreferrer">voir l'historique</a></div>`;
+  const us = r.urlscan || {};
+  if ((us.scans || []).length) {
+    h += `<div class="kv">🔎 urlscan.io : ${us.total} scan(s) public(s)${(us.ips || []).length ? ` · IP vues : ${esc(us.ips.join(", "))}` : ""}</div>`;
+    h += (us.scans || []).slice(0, 6).map((sc) => `<div class="hostrow muted">${esc(sc.time)} ${esc(sc.server || "")} <a href="${esc(sc.url)}" target="_blank" rel="noopener noreferrer">${esc(sc.url)}</a></div>`).join("");
+  }
   out.innerHTML = h + `</div>`;
   const dId = G.add("domain", r.domain);
   (r.hosts || []).slice(0, 60).forEach((x) => { const hId = G.add("host", x.host); G.link(dId, hId); (x.ips || []).forEach((ip) => G.link(hId, G.add("ip", ip))); });
+  (us.ips || []).slice(0, 20).forEach((ip) => G.link(dId, G.add("ip", ip)));
 }
 
 /* ───────── IP ───────── */
@@ -199,6 +224,39 @@ async function uploadMeta(url, file, out) {
   const fd = new FormData(); fd.append("file", file);
   try { const r = await (await fetch(url, { method: "POST", body: fd })).json(); renderMeta(out, r); }
   catch (e) { out.innerHTML = `<div class="warn">Analyse impossible.</div>`; }
+}
+
+/* ───────── Téléphone (hors-ligne) ───────── */
+async function runPhone() {
+  const n = $("tel-val").value.trim();
+  const out = $("tel-out");
+  if (!n) { $("tel-val").focus(); return; }
+  setBusy(out, true, "Analyse…");
+  const r = await postJSON("/api/osint/phone", { number: n });
+  if (!r.valid && !r.possible) { out.innerHTML = `<div class="warn">Numéro non valide. Ajoute l'indicatif international (ex. +33 6 12 …).</div>`; return; }
+  const rows = [["Validité", r.valid ? "✅ valide" : "⚠️ possible mais non confirmé"],
+    ["Pays", `${esc(r.country || "—")} (+${r.country_code})`], ["Type de ligne", esc(r.line_type || "—")],
+    ["Opérateur", esc(r.carrier || "—")], ["Fuseau(x)", esc((r.timezones || []).join(", ") || "—")],
+    ["International", esc(r.international || "")], ["National", esc(r.national || "")], ["E.164", esc(r.e164 || "")]];
+  out.innerHTML = `<div class="block"><h4>📞 ${esc(r.international || n)}</h4>`
+    + rows.map(([k, v]) => `<div class="kv"><span class="muted">${k} :</span> ${v}</div>`).join("")
+    + `<div class="muted">Analyse 100% hors-ligne (aucune requête réseau).</div></div>`;
+}
+
+/* ───────── Bitcoin ───────── */
+async function runBitcoin() {
+  const a = $("btc-val").value.trim();
+  const out = $("btc-out");
+  if (!a) { $("btc-val").focus(); return; }
+  setBusy(out, true, "Interrogation blockchain.info…");
+  const r = await postJSON("/api/osint/bitcoin", { address: a });
+  if (!r.address) { out.innerHTML = `<div class="warn">Adresse introuvable ou service injoignable.</div>`; return; }
+  out.innerHTML = `<div class="block"><h4>₿ ${esc(r.address)}</h4>
+    <div class="kv"><span class="muted">Solde :</span> <b>${r.balance_btc} BTC</b></div>
+    <div class="kv"><span class="muted">Transactions :</span> ${r.tx_count.toLocaleString("fr")}</div>
+    <div class="kv"><span class="muted">Total reçu :</span> ${r.received_btc} BTC · <span class="muted">envoyé :</span> ${r.sent_btc} BTC</div>
+    <div class="chips"><a class="chip" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Explorer</a></div></div>`;
+  G.add("bitcoin", r.address, `₿ ${r.address.slice(0, 10)}…`, r.url);
 }
 
 /* ───────── Surveillance ───────── */
@@ -278,6 +336,8 @@ window.addEventListener("DOMContentLoaded", () => {
   $("pw-go").onclick = runPwned; bindEnter("pw-val", runPwned);
   $("d-go").onclick = runDomain; bindEnter("d-val", runDomain);
   $("i-go").onclick = runIp; bindEnter("i-val", runIp);
+  $("tel-go").onclick = runPhone; bindEnter("tel-val", runPhone);
+  $("btc-go").onclick = runBitcoin; bindEnter("btc-val", runBitcoin);
   $("ph-pick").onclick = () => $("ph-file").click();
   $("ph-file").onchange = (e) => { const f = e.target.files[0]; if (f) { $("ph-name").textContent = f.name; uploadMeta("/api/osint/photo", f, $("ph-out")); } };
   $("vi-pick").onclick = () => $("vi-file").click();

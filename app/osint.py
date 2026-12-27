@@ -58,6 +58,34 @@ PLATFORMS = {
     "HackerNews": ("https://news.ycombinator.com/user?id={u}", "forum"),
     "ProductHunt": ("https://www.producthunt.com/@{u}", "startup"),
     "Gravatar": ("https://gravatar.com/{u}", "identity"),
+    "Mastodon": ("https://mastodon.social/@{u}", "social"),
+    "Threads": ("https://www.threads.net/@{u}", "social"),
+    "Snapchat": ("https://www.snapchat.com/add/{u}", "social"),
+    "VK": ("https://vk.com/{u}", "social"),
+    "Linktree": ("https://linktr.ee/{u}", "identity"),
+    "npm": ("https://www.npmjs.com/~{u}", "dev"),
+    "PyPI": ("https://pypi.org/user/{u}/", "dev"),
+    "Docker Hub": ("https://hub.docker.com/u/{u}", "dev"),
+    "CodePen": ("https://codepen.io/{u}", "dev"),
+    "Replit": ("https://replit.com/@{u}", "dev"),
+    "Kaggle": ("https://www.kaggle.com/{u}", "dev"),
+    "HackerOne": ("https://hackerone.com/{u}", "security"),
+    "Bugcrowd": ("https://bugcrowd.com/{u}", "security"),
+    "Last.fm": ("https://www.last.fm/user/{u}", "music"),
+    "Mixcloud": ("https://www.mixcloud.com/{u}/", "music"),
+    "Chess.com": ("https://www.chess.com/member/{u}", "gaming"),
+    "Lichess": ("https://lichess.org/@/{u}", "gaming"),
+    "Letterboxd": ("https://letterboxd.com/{u}/", "social"),
+    "Goodreads": ("https://www.goodreads.com/{u}", "social"),
+    "About.me": ("https://about.me/{u}", "identity"),
+    "Ko-fi": ("https://ko-fi.com/{u}", "social"),
+    "Buy Me a Coffee": ("https://www.buymeacoffee.com/{u}", "social"),
+    "Quora": ("https://www.quora.com/profile/{u}", "forum"),
+    "Imgur": ("https://imgur.com/user/{u}", "photo"),
+    "Wattpad": ("https://www.wattpad.com/user/{u}", "social"),
+    "Fiverr": ("https://www.fiverr.com/{u}", "freelance"),
+    "500px": ("https://500px.com/p/{u}", "photo"),
+    "Giphy": ("https://giphy.com/{u}", "media"),
 }
 
 # Statuts HTTP considérés comme "profil existant" par défaut (200), sinon absent.
@@ -135,7 +163,7 @@ def _probe(site: str, cat: str, url: str) -> dict:
             "status": "présent" if exists else "absent", "exists": exists}
 
 
-async def check_usernames(username: str, limit: int = 30) -> list[dict]:
+async def check_usernames(username: str, limit: int = 60) -> list[dict]:
     """Vérifie la présence du pseudo sur les plateformes (best-effort, live)."""
     items = list(PLATFORMS.items())[:limit]
     tasks = [asyncio.to_thread(_probe, s, cat, tpl.format(u=urllib.parse.quote(username)))
@@ -372,6 +400,72 @@ def _http_json(url: str, timeout: int = 10):
             return json.loads(body), e.code
         except Exception:
             raise
+
+
+def phone_intel(number: str) -> dict:
+    """Analyse d'un numéro, hors-ligne (lib phonenumbers) : pays, opérateur, type de ligne, fuseaux, formats."""
+    import phonenumbers
+    from phonenumbers import geocoder, carrier, timezone as pn_tz
+    out: dict = {"input": number, "valid": False}
+    n = None
+    for region in (None, "FR"):  # d'abord tel quel (+indicatif), sinon on suppose la France
+        try:
+            n = phonenumbers.parse(number, region)
+            break
+        except Exception:
+            continue
+    if n is None:
+        return out
+    out["valid"] = phonenumbers.is_valid_number(n)
+    out["possible"] = phonenumbers.is_possible_number(n)
+    out["country_code"] = n.country_code
+    out["country"] = geocoder.description_for_number(n, "fr")
+    out["carrier"] = carrier.name_for_number(n, "fr")
+    out["timezones"] = list(pn_tz.time_zones_for_number(n))
+    out["e164"] = phonenumbers.format_number(n, phonenumbers.PhoneNumberFormat.E164)
+    out["international"] = phonenumbers.format_number(n, phonenumbers.PhoneNumberFormat.INTERNATIONAL)
+    out["national"] = phonenumbers.format_number(n, phonenumbers.PhoneNumberFormat.NATIONAL)
+    T = phonenumbers.PhoneNumberType
+    out["line_type"] = {T.MOBILE: "Mobile", T.FIXED_LINE: "Fixe", T.FIXED_LINE_OR_MOBILE: "Fixe/Mobile",
+                        T.VOIP: "VoIP", T.TOLL_FREE: "Numéro vert", T.PREMIUM_RATE: "Surtaxé",
+                        T.SHARED_COST: "Coût partagé", T.PERSONAL_NUMBER: "Personnel"}.get(
+                        phonenumbers.number_type(n), "Inconnu")
+    return out
+
+
+def bitcoin_intel(addr: str) -> dict:
+    """Adresse Bitcoin via blockchain.info (gratuit, sans clé) : solde, nb de transactions, reçu/envoyé."""
+    try:
+        data, st = _http_json("https://blockchain.info/rawaddr/" + urllib.parse.quote(addr) + "?limit=0", timeout=12)
+    except Exception:
+        return {}
+    if st != 200 or not isinstance(data, dict) or "address" not in data:
+        return {}
+    sat = 1e8
+    a = data.get("address", "")
+    return {"address": a, "tx_count": data.get("n_tx", 0),
+            "balance_btc": round(data.get("final_balance", 0) / sat, 8),
+            "received_btc": round(data.get("total_received", 0) / sat, 8),
+            "sent_btc": round(data.get("total_sent", 0) / sat, 8),
+            "url": "https://www.blockchain.com/explorer/addresses/btc/" + urllib.parse.quote(a)}
+
+
+def github_intel(username: str) -> dict:
+    """Profil GitHub public (gratuit, sans clé ; ~60 req/h) : nom, bio, société, blog, email parfois."""
+    try:
+        data, st = _http_json("https://api.github.com/users/" + urllib.parse.quote(username), timeout=8)
+    except Exception:
+        return {}
+    if st != 200 or not isinstance(data, dict) or not data.get("login"):
+        return {}
+    return {"login": data.get("login", ""), "name": data.get("name") or "",
+            "bio": data.get("bio") or "", "company": data.get("company") or "",
+            "blog": data.get("blog") or "", "location": data.get("location") or "",
+            "email": data.get("email") or "", "twitter": data.get("twitter_username") or "",
+            "repos": data.get("public_repos", 0), "followers": data.get("followers", 0),
+            "created": (data.get("created_at") or "")[:10],
+            "url": data.get("html_url") or ("https://github.com/" + username),
+            "avatar": data.get("avatar_url") or ""}
 
 
 def gravatar_intel(email: str) -> dict:
@@ -691,9 +785,50 @@ def _hackertarget_subs(domain: str) -> list[str]:
         return []
 
 
+def _wayback(domain: str) -> dict:
+    """Présence dans l'archive web (archive.org/CDX), gratuit sans clé : 1re et dernière capture."""
+    base = "http://web.archive.org/cdx/search/cdx?url=" + urllib.parse.quote(domain) + "&output=json&fl=timestamp&limit="
+    def _ts(which: str) -> str:
+        try:
+            data, st = _http_json(base + which, timeout=10)
+        except Exception:
+            return ""
+        if st != 200 or not isinstance(data, list) or len(data) < 2:
+            return ""
+        return str(data[-1][0])
+    first, last = _ts("1"), _ts("-1")
+    if not first and not last:
+        return {}
+    fmt = lambda t: f"{t[0:4]}-{t[4:6]}-{t[6:8]}" if len(t) >= 8 else t
+    return {"first": fmt(first), "last": fmt(last), "url": "https://web.archive.org/web/*/" + domain}
+
+
+def _urlscan(domain: str) -> dict:
+    """Scans publics récents d'un domaine via urlscan.io (gratuit, sans clé) : IP & serveurs vus."""
+    try:
+        data, st = _http_json("https://urlscan.io/api/v1/search/?q=domain%3A"
+                              + urllib.parse.quote(domain) + "&size=20", timeout=10)
+    except Exception:
+        return {}
+    if st != 200 or not isinstance(data, dict):
+        return {}
+    results = data.get("results") or []
+    ips: set[str] = set()
+    scans = []
+    for r in results[:20]:
+        page = r.get("page") or {}
+        if page.get("ip"):
+            ips.add(page["ip"])
+        scans.append({"url": page.get("url") or (r.get("task") or {}).get("url", ""),
+                      "ip": page.get("ip", ""), "server": page.get("server", ""),
+                      "time": ((r.get("task") or {}).get("time") or "")[:10]})
+    return {"total": data.get("total", len(results)), "ips": sorted(ips), "scans": scans[:12]}
+
+
 async def domain_intel(domain: str) -> dict:
     """Reconnaissance de domaine, en vrai, dans l'app : sous-domaines (crt.sh +
-    HackerTarget), résolution DNS, whois (RDAP). Chaque hôte résolu devient une cible."""
+    HackerTarget), résolution DNS, whois (RDAP), archive web & scans publics.
+    Chaque hôte résolu devient une cible."""
     domain = domain.strip().lower().lstrip(".")
     crt, ht = await asyncio.gather(
         asyncio.to_thread(_crtsh_subs, domain),
@@ -712,7 +847,11 @@ async def domain_intel(domain: str) -> dict:
     hosts = [{"host": h, "ips": ips} for h, ips in resolved if ips]
     all_ips = sorted({ip for _, ips in resolved for ip in ips})
 
-    rdap = await asyncio.to_thread(_rdap, "domain", domain)
+    rdap, wb, us = await asyncio.gather(
+        asyncio.to_thread(_rdap, "domain", domain),
+        asyncio.to_thread(_wayback, domain),
+        asyncio.to_thread(_urlscan, domain),
+    )
 
     exploitable = [{"action": "subfinder", "arg": domain, "label": f"Énumération passive subfinder sur {domain}"}]
     for h in hosts[:50]:
@@ -723,10 +862,13 @@ async def domain_intel(domain: str) -> dict:
     if crt: sources.append("crt.sh")
     if ht: sources.append("HackerTarget")
     sources += ["DNS", "RDAP"]
+    if wb: sources.append("Wayback")
+    if us: sources.append("urlscan.io")
 
     return {"checked": True, "domain": domain, "sub_count": len(subs),
             "resolved_count": len(hosts), "hosts": hosts, "ips": all_ips,
-            "rdap": rdap, "exploitable": exploitable, "sources": sources}
+            "rdap": rdap, "wayback": wb, "urlscan": us,
+            "exploitable": exploitable, "sources": sources}
 
 
 # ───────────────────────── 4. VIDÉO : métadonnées / GPS (ffprobe) ─────────────────────────

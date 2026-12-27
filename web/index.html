@@ -114,12 +114,34 @@ Sources publiques et gratuites uniquement. Le mot de passe testé n'est <b>jamai
   <!-- IP -->
   <div class="card">
     <h3>📡 IP</h3>
-    <p class="hint">Ports ouverts &amp; CVE connues (Shodan InternetDB), RDAP.</p>
+    <p class="hint">Géolocalisation (ip-api.com), ports ouverts &amp; CVE connues (Shodan InternetDB), RDAP.</p>
     <div class="row">
       <input id="i-val" placeholder="1.2.3.4" spellcheck="false"/>
       <button id="i-go" class="primary">Analyser</button>
     </div>
     <div id="i-out" class="out"></div>
+  </div>
+
+  <!-- Téléphone -->
+  <div class="card">
+    <h3>📞 Téléphone</h3>
+    <p class="hint">Pays, opérateur, type de ligne, fuseaux &amp; formats — 100% hors-ligne.</p>
+    <div class="row">
+      <input id="tel-val" placeholder="+33 6 12 34 56 78" spellcheck="false"/>
+      <button id="tel-go" class="primary">Analyser</button>
+    </div>
+    <div id="tel-out" class="out"></div>
+  </div>
+
+  <!-- Bitcoin -->
+  <div class="card">
+    <h3>₿ Bitcoin</h3>
+    <p class="hint">Solde, nombre de transactions, total reçu/envoyé (blockchain.info).</p>
+    <div class="row">
+      <input id="btc-val" placeholder="1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa" spellcheck="false"/>
+      <button id="btc-go" class="primary">Analyser</button>
+    </div>
+    <div id="btc-out" class="out"></div>
   </div>
 
   <!-- Photo -->

@@ -52,6 +52,14 @@ class PwdReq(BaseModel):
     password: str = Field(min_length=1, max_length=256)
 
 
+class PhoneReq(BaseModel):
+    number: str = Field(min_length=3, max_length=32)
+
+
+class BtcReq(BaseModel):
+    address: str = Field(min_length=24, max_length=90)
+
+
 class DomainReq(BaseModel):
     domain: str = Field(min_length=3, max_length=253)
 
@@ -90,6 +98,24 @@ def api_person(req: PersonReq) -> dict:
 async def api_usernames(req: UserReq) -> dict:
     """Présence en direct du pseudo sur les plateformes."""
     return {"username": req.username, "results": await osint.check_usernames(req.username)}
+
+
+@app.post("/api/osint/phone")
+def api_phone(req: PhoneReq) -> dict:
+    """Analyse d'un numéro de téléphone (hors-ligne)."""
+    return osint.phone_intel(req.number.strip())
+
+
+@app.post("/api/osint/bitcoin")
+def api_bitcoin(req: BtcReq) -> dict:
+    """Analyse d'une adresse Bitcoin (gratuit, sans clé)."""
+    return osint.bitcoin_intel(req.address.strip())
+
+
+@app.post("/api/osint/github")
+def api_github(req: UserReq) -> dict:
+    """Profil GitHub public lié à un pseudo (gratuit, sans clé)."""
+    return osint.github_intel(req.username.strip())
 
 
 @app.post("/api/osint/breaches")
