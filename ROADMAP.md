@@ -70,7 +70,8 @@ Puissantes mais nécessitent une inscription. À brancher derrière une clé sai
 - **Censys** — vue hôtes/certificats complémentaire de Shodan.
 - ~~**Hunter.io**~~ — ✅ fait (v0.18.0) : emails publics d'un domaine + format d'adresse, dans la
   carte Domaine ; chaque email devient un nœud pivotable (→ fuites, Gravatar). Clé optionnelle.
-- **EmailRep** — réputation d'un email (restant du couple Hunter/EmailRep).
+- ~~**EmailRep**~~ — ✅ fait (v0.19.0) : réputation d'un email (suspect, blacklisté, identifiants
+  fuités, vu dans une fuite, profils liés) dans la carte Fuites ; clé optionnelle.
 
 ### P3 — Niche / plus tard
 

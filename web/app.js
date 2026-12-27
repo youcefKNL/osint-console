@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.18.0";
+const APP_VERSION = "0.19.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -229,6 +229,18 @@ async function runBreach() {
         ${(ed.mx || []).length ? `<div class="kv muted">MX : ${esc(ed.mx.join(", "))}</div>` : ""}
         <div class="kv muted">SPF ${ed.spf ? "✅" : "❌"} · DMARC ${ed.dmarc ? "✅" : "❌"}</div></div>`);
       G.link(eId, G.add("domain", ed.domain));
+    }
+  } catch (e) {}
+  try {
+    const er = await postJSON("/api/osint/emailrep", { email });
+    if (er.reputation && breachSeq === myRun) {
+      const flags = [er.suspicious && "suspect", er.blacklisted && "blacklisté", er.malicious && "activité malveillante",
+        er.credentials_leaked && "identifiants fuités", er.data_breach && "vu dans une fuite"].filter(Boolean);
+      const cls = (er.suspicious || er.malicious || er.credentials_leaked) ? "alert" : "kv";
+      out.insertAdjacentHTML("beforeend", `<div class="block"><h4>🛡️ EmailRep — réputation ${esc(er.reputation)}</h4>
+        <div class="${cls}">${er.references} référence(s)${flags.length ? " · " + esc(flags.join(" · ")) : " · rien de signalé"}</div>
+        ${(er.profiles || []).length ? `<div class="kv">Profils liés : <b>${esc(er.profiles.join(", "))}</b></div>` : ""}
+        ${er.last_seen ? `<div class="kv muted">Vu : ${esc(er.last_seen)}</div>` : ""}</div>`);
     }
   } catch (e) {}
 }
@@ -463,8 +475,9 @@ async function saveKeys() {
     abuseipdb_api_key: $("abuseipdb-key").value.trim(),
     vt_api_key: $("vt-key").value.trim(),
     hunter_api_key: $("hunter-key").value.trim(),
+    emailrep_api_key: $("emailrep-key").value.trim(),
   });
-  $("hibp-key").value = ""; $("abuseipdb-key").value = ""; $("vt-key").value = ""; $("hunter-key").value = ""; $("settings").hidden = true; loadSettings();
+  $("hibp-key").value = ""; $("abuseipdb-key").value = ""; $("vt-key").value = ""; $("hunter-key").value = ""; $("emailrep-key").value = ""; $("settings").hidden = true; loadSettings();
 }
 
 /* ───────── init ───────── */
@@ -490,7 +503,7 @@ window.addEventListener("DOMContentLoaded", () => {
   $("watch-add-btn").onclick = watchAdd; bindEnter("watch-value", watchAdd);
   $("watch-checkall").onclick = watchCheckAll;
   $("settings-btn").onclick = () => { $("settings").hidden = !$("settings").hidden; };
-  $("hibp-save").onclick = saveKeys; $("abuseipdb-save").onclick = saveKeys; $("vt-save").onclick = saveKeys; $("hunter-save").onclick = saveKeys;
+  $("hibp-save").onclick = saveKeys; $("abuseipdb-save").onclick = saveKeys; $("vt-save").onclick = saveKeys; $("hunter-save").onclick = saveKeys; $("emailrep-save").onclick = saveKeys;
   loadWatch(); loadSettings();
   fetch("/api/health").then((r) => r.json()).then((h) => { $("ffprobe-state").textContent = h.ffprobe ? "ffprobe ✓ (vidéo active)" : "ffprobe absent (vidéo désactivée)"; }).catch(() => {});
 });

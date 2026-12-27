@@ -87,6 +87,7 @@ class SettingsReq(BaseModel):
     abuseipdb_api_key: str = Field(default="", max_length=256)
     vt_api_key: str = Field(default="", max_length=256)
     hunter_api_key: str = Field(default="", max_length=256)
+    emailrep_api_key: str = Field(default="", max_length=256)
 
 
 # ───────────────────────── OSINT ─────────────────────────
@@ -147,6 +148,12 @@ async def api_breaches(req: EmailReq) -> dict:
 def api_github_by_email(req: EmailReq) -> dict:
     """Retrouve un compte GitHub à partir d'un email (profil public ou commits)."""
     return osint.github_by_email(req.email.strip())
+
+
+@app.post("/api/osint/emailrep")
+def api_emailrep(req: EmailReq) -> dict:
+    """Réputation d'un email via EmailRep.io (si une clé est configurée)."""
+    return osint.emailrep_intel(req.email.strip())
 
 
 @app.post("/api/osint/email-domain")
@@ -233,7 +240,8 @@ def api_get_settings() -> dict:
     return {"hibp_configured": bool(db.get_setting("hibp_api_key", "")),
             "abuseipdb_configured": bool(db.get_setting("abuseipdb_api_key", "")),
             "vt_configured": bool(db.get_setting("vt_api_key", "")),
-            "hunter_configured": bool(db.get_setting("hunter_api_key", ""))}
+            "hunter_configured": bool(db.get_setting("hunter_api_key", "")),
+            "emailrep_configured": bool(db.get_setting("emailrep_api_key", ""))}
 
 
 @app.post("/api/settings")
@@ -248,11 +256,14 @@ def api_set_settings(req: SettingsReq) -> dict:
         db.set_setting("vt_api_key", req.vt_api_key.strip())
     if req.hunter_api_key.strip():
         db.set_setting("hunter_api_key", req.hunter_api_key.strip())
+    if req.emailrep_api_key.strip():
+        db.set_setting("emailrep_api_key", req.emailrep_api_key.strip())
     return {"ok": True,
             "hibp_configured": bool(db.get_setting("hibp_api_key", "")),
             "abuseipdb_configured": bool(db.get_setting("abuseipdb_api_key", "")),
             "vt_configured": bool(db.get_setting("vt_api_key", "")),
-            "hunter_configured": bool(db.get_setting("hunter_api_key", ""))}
+            "hunter_configured": bool(db.get_setting("hunter_api_key", "")),
+            "emailrep_configured": bool(db.get_setting("emailrep_api_key", ""))}
 
 
 @app.get("/api/kb")

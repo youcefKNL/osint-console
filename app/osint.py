@@ -616,6 +616,31 @@ def email_domain_intel(email: str) -> dict:
             "mx": mx, "spf": bool(dns.get("spf")), "dmarc": bool(dns.get("dmarc"))}
 
 
+def emailrep_intel(email: str) -> dict:
+    """Réputation d'un email via EmailRep.io (clé gratuite). {} si pas de clé ou rien.
+    Modèle HIBP : clé saisie dans Réglages, stockée en local, jamais versionnée ni renvoyée."""
+    from . import db
+    key = db.get_setting("emailrep_api_key", "").strip()
+    if not key:
+        return {}
+    url = "https://emailrep.io/" + urllib.parse.quote(email)
+    try:
+        req = urllib.request.Request(url, headers={**UA, "Key": key, "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            data = json.load(r) or {}
+    except Exception:
+        return {}
+    if not isinstance(data, dict) or "reputation" not in data:
+        return {}
+    det = data.get("details") or {}
+    return {"reputation": data.get("reputation", ""), "suspicious": bool(data.get("suspicious")),
+            "references": data.get("references", 0), "blacklisted": bool(det.get("blacklisted")),
+            "malicious": bool(det.get("malicious_activity")),
+            "credentials_leaked": bool(det.get("credentials_leaked")),
+            "data_breach": bool(det.get("data_breach")),
+            "profiles": det.get("profiles") or [], "last_seen": det.get("last_seen") or ""}
+
+
 def github_by_email(email: str) -> dict:
     """Retrouve un compte GitHub depuis un email : email public du profil, sinon via les commits publics."""
     q = urllib.parse.quote(email.strip())
