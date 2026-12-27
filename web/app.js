@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.28.0";
+const APP_VERSION = "0.29.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -105,8 +105,10 @@ async function runPersonLive() {
       const blogUrl = gh.blog ? (/^https?:/.test(gh.blog) ? gh.blog : "https://" + gh.blog) : "";
       const links = linkChips([{ label: "GitHub", url: gh.url }, blogUrl && { label: gh.blog, url: blogUrl },
         gh.twitter && { label: "@" + gh.twitter, url: "https://x.com/" + gh.twitter }].filter(Boolean));
+      const keys = (gh.ssh_keys || []).length
+        ? `<div class="muted" style="margin-top:6px">🔑 ${gh.ssh_keys.length} clé(s) SSH publique(s) — ${gh.ssh_keys.map((k) => esc(k.fingerprint || k.type)).join(", ")}</div>` : "";
       out.insertAdjacentHTML("beforeend", `<div class="block"><h4>🐙 GitHub — ${esc(gh.login)}</h4>
-        <div class="grav"><img class="grav-av" src="${esc(gh.avatar)}" alt=""/><div>${facts}<div class="chips">${links}</div></div></div></div>`);
+        <div class="grav"><img class="grav-av" src="${esc(gh.avatar)}" alt=""/><div>${facts}<div class="chips">${links}</div>${keys}</div></div></div>`);
       const ghId = G.add("account", gh.url, "GitHub:" + gh.login, gh.url); G.link(uId, ghId);
       if (gh.email) G.link(ghId, G.add("email", gh.email));
       if (blogUrl) { try { G.link(ghId, G.add("domain", new URL(blogUrl).hostname.replace(/^www\./, ""))); } catch (e) {} }

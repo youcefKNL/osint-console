@@ -639,14 +639,36 @@ def github_intel(username: str) -> dict:
         return {}
     if st != 200 or not isinstance(data, dict) or not data.get("login"):
         return {}
-    return {"login": data.get("login", ""), "name": data.get("name") or "",
+    login = data.get("login", "")
+    return {"login": login, "name": data.get("name") or "",
             "bio": data.get("bio") or "", "company": data.get("company") or "",
             "blog": data.get("blog") or "", "location": data.get("location") or "",
             "email": data.get("email") or "", "twitter": data.get("twitter_username") or "",
             "repos": data.get("public_repos", 0), "followers": data.get("followers", 0),
             "created": (data.get("created_at") or "")[:10],
             "url": data.get("html_url") or ("https://github.com/" + username),
-            "avatar": data.get("avatar_url") or ""}
+            "avatar": data.get("avatar_url") or "", "ssh_keys": _github_ssh_keys(login or username)}
+
+
+def _github_ssh_keys(login: str) -> list:
+    """Clés SSH publiques d'un compte GitHub + empreinte SHA256 (corrélation d'identité, sans clé)."""
+    try:
+        data, st = _http_json("https://api.github.com/users/" + urllib.parse.quote(login) + "/keys", timeout=8)
+    except Exception:
+        return []
+    if st != 200 or not isinstance(data, list):
+        return []
+    out = []
+    for k in data[:10]:
+        parts = (k.get("key") or "").split()
+        if len(parts) < 2:
+            continue
+        try:
+            fp = "SHA256:" + base64.b64encode(hashlib.sha256(base64.b64decode(parts[1])).digest()).decode().rstrip("=")
+        except Exception:
+            fp = ""
+        out.append({"type": parts[0], "fingerprint": fp})
+    return out
 
 
 def email_domain_intel(email: str) -> dict:

@@ -98,6 +98,9 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
   cryptographiquement (Twitter, GitHub, Reddit, HN, sites) via l'API Keybase (gratuit, sans clé),
   dans la carte Personne (direct) + nœuds graphe. ✅ branché aussi dans la **Fiche personne**
   (v0.28.0) : comptes vérifiés affichés, dans le graphe et dans l'export Markdown.
+- ~~**Clés SSH GitHub**~~ — ✅ fait (v0.29.0) : la section GitHub affiche les clés SSH **publiques**
+  et leur empreinte SHA256 (via `/users/{login}/keys`, sans clé) — signal de corrélation d'identité
+  (même empreinte = même personne sur plusieurs comptes). Piste : clés GPG, idem.
 
 ---
 
