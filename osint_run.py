@@ -49,14 +49,22 @@ async def run_pseudo(pseudo: str, delay: float) -> None:
                                          gh.get("location"), gh.get("email")]))
         print(f"  GitHub : {gh['url']} — {facts or 'profil public'}"
               f" ({gh.get('repos', 0)} dépôts, {gh.get('followers', 0)} abonnés)")
+        for k in gh.get("ssh_keys", []):
+            print(f"    clé SSH {k.get('type', '')} : {k.get('fingerprint', '')}")
     _pause(delay)
 
     ex = osint.username_extras(pseudo)
     hn, dv = ex.get("hackernews") or {}, ex.get("devto") or {}
+    gl, kb = ex.get("gitlab") or {}, ex.get("keybase") or {}
     if hn.get("id"):
         print(f"  Hacker News : {hn['url']} — karma {hn.get('karma', 0)}")
     if dv.get("name"):
         print(f"  Dev.to : {dv['url']} — {dv['name']}")
+    if gl.get("username"):
+        print(f"  GitLab : {gl['url']} — {gl.get('name') or 'profil public'}")
+    if kb.get("proofs"):
+        proofs = ", ".join(f"{p.get('type')}:{p.get('name')}" for p in kb["proofs"])
+        print(f"  Keybase (comptes vérifiés) : {kb['profile_url']} — {proofs}")
     _pause(delay)
 
 

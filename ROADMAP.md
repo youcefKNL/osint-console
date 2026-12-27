@@ -107,6 +107,8 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
   d'enquête (canvas vis-network, fond sombre) en image, côté client. Pour archiver un tableau.
 - ~~**GitLab dans la Fiche personne**~~ — ✅ fait (v0.32.0) : l'agrégateur intègre aussi GitLab
   (affichage, graphe, export Markdown), au même titre que GitHub et Keybase.
+- ~~**CLI à jour**~~ — ✅ fait (v0.33.0) : `osint_run.py` affiche désormais les clés SSH GitHub,
+  GitLab et Keybase (comptes vérifiés), à parité avec l'interface web.
 
 ---
 
