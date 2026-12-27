@@ -16,6 +16,23 @@ Trois règles qui tranchent les choix d'ajout :
 
 ---
 
+## 🎯 Direction en cours : Historique & surveillance
+
+Re-scanner des cibles surveillées et **signaler les changements dans le temps** (nouvelle fuite,
+nouveau compte, nouveau sous-domaine). Le diff par cible existait déjà (`watch_check`) mais était
+**éphémère** ; on ajoute un vrai journal daté.
+
+- ~~**Journal persistant des changements**~~ — ✅ fait (v0.51.0) : table `watch_history`
+  (`db.history_add` / `db.history_list`), alimentée par `watch_check` (sauf 1er passage = référence),
+  exposée en `GET /api/watch/history`. Test offline (11 tests). `osint.db` jamais versionnée.
+- [ ] **Rendu front de l'historique** — panneau « Historique » dans l'onglet Surveillance : liste datée
+  `+ ajout / − disparu` par cible, badge de nouveautés depuis le dernier contrôle.
+- [ ] **Contrôle périodique** — bouton « Tout contrôler » déjà câblé ; option d'auto-contrôle à l'ouverture
+  (ou intervalle), avec pastille d'alerte si des nouveautés.
+- [ ] **Export de l'historique** (`.md`) réutilisant `dataToMarkdown`.
+
+---
+
 ## Couverture par catégorie OSINT
 
 Taxonomie issue de la recherche initiale (osintguide, SpiderFoot, cartes OSINT). ✅ intégré ·

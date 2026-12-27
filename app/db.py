@@ -43,6 +43,16 @@ def init() -> None:
                 UNIQUE(kind, value)
             )"""
         )
+        c.execute(
+            """CREATE TABLE IF NOT EXISTS watch_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                watch_id INTEGER NOT NULL,
+                ts TEXT NOT NULL,
+                change TEXT NOT NULL,          -- 'new' | 'resolved'
+                item_key TEXT NOT NULL,
+                label TEXT DEFAULT ''
+            )"""
+        )
 
 
 def _now() -> str:
@@ -83,6 +93,27 @@ def watch_update(wid: int, fingerprint: str, summary: str) -> None:
             "UPDATE watchlist SET last_check=?, last_fingerprint=?, last_summary=? WHERE id=?",
             (_now(), fingerprint, summary, wid),
         )
+
+
+def history_add(watch_id: int, changes: list[dict]) -> None:
+    """Journalise les changements détectés (liste de {change,key,label}). Vide → rien."""
+    if not changes:
+        return
+    ts = _now()
+    with _conn() as c:
+        c.executemany(
+            "INSERT INTO watch_history(watch_id,ts,change,item_key,label) VALUES(?,?,?,?,?)",
+            [(watch_id, ts, ch["change"], ch["key"], ch.get("label", "")) for ch in changes],
+        )
+
+
+def history_list(limit: int = 100) -> list[dict]:
+    """Journal daté, plus récent d'abord ; jointure sur la cible (NULL si supprimée)."""
+    with _conn() as c:
+        return [dict(r) for r in c.execute(
+            "SELECT h.*, w.kind, w.value, w.label AS watch_label "
+            "FROM watch_history h LEFT JOIN watchlist w ON w.id=h.watch_id "
+            "ORDER BY h.id DESC LIMIT ?", (limit,)).fetchall()]
 
 
 def get_setting(key: str, default: str = "") -> str:

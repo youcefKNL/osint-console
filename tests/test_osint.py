@@ -38,6 +38,29 @@ def test_sources_sans_reseau_rendent_vide():
         assert fn("") == {}, fn.__name__
 
 
+def test_watch_history_persiste():
+    # Le journal de surveillance enregistre les changements et ignore une liste vide.
+    import tempfile, os as _os
+    from app import db
+    fd, path = tempfile.mkstemp(suffix=".db"); _os.close(fd)
+    old = db.DB_PATH
+    db.DB_PATH = path
+    try:
+        db.init()
+        e = db.watch_add("email", "a@b.c")
+        db.history_add(e["id"], [{"change": "new", "key": "breach:X", "label": "Fuite X"}])
+        db.history_add(e["id"], [])  # vide → aucune ligne
+        rows = db.history_list()
+        assert len(rows) == 1, rows
+        assert rows[0]["change"] == "new" and rows[0]["kind"] == "email"
+    finally:
+        db.DB_PATH = old
+        try:
+            _os.remove(path)  # Windows garde le fichier sqlite verrouillé : nettoyage best-effort
+        except OSError:
+            pass
+
+
 def test_mastodon_instance_invalide_rejetee():
     # Instance biscornue → rejet AVANT toute requête réseau (anti-SSRF).
     for bad in ("x@evil.com/path", "x@a b", "x@bad_underscore", "x@http://evil"):

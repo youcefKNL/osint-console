@@ -1735,6 +1735,9 @@ async def watch_check(wid: int) -> dict:
     new_items = sorted(cur - prev)
     gone_items = sorted(prev - cur)
     db.watch_update(wid, _json.dumps(fp), _json.dumps(summary))
+    if not first:  # 1er passage = référence, pas un changement
+        db.history_add(wid, [{"change": "new", "key": i, "label": _fp_label(i)} for i in new_items]
+                       + [{"change": "resolved", "key": i, "label": _fp_label(i)} for i in gone_items])
     return {"ok": True, "id": wid, "kind": entry["kind"], "value": entry["value"],
             "label": entry.get("label", ""), "first_check": first,
             "total": len(cur), "summary": summary,

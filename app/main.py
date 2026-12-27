@@ -266,6 +266,11 @@ async def api_watch_check_all() -> dict:
     return await osint.watch_check_all()
 
 
+@app.get("/api/watch/history")
+def api_watch_history() -> dict:
+    return {"ok": True, "events": db.history_list()}
+
+
 # ───────────────────────── réglages / KB ─────────────────────────
 @app.get("/api/settings")
 def api_get_settings() -> dict:
