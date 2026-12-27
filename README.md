@@ -99,6 +99,17 @@ C'est un lien **privé** (ton login GitHub) et **temporaire** (uniquement tant q
 tourne) — il n'existe donc **pas** de lien fixe à écrire ici à l'avance. Pour une URL **publique et
 permanente**, il faut un hébergeur externe (Render, Hugging Face Spaces…), pas GitHub.
 
+## En ligne de commande
+
+Un rapport complet pour une cible sans ouvrir l'interface, via les mêmes sources gratuites
+publiques (pause polie entre chaque requête, aucun contournement de protection anti-bot) :
+
+```bash
+python osint_run.py youcef@exemple.fr     # cible = email (fuites, GitHub, Gravatar, domaine, pseudos)
+python osint_run.py youcefKNL             # cible = pseudo (~50 plateformes, GitHub, HN, Dev.to)
+python osint_run.py youcef@exemple.fr --delay 3   # pauses de 3 s entre les sources
+```
+
 ## Roadmap
 
 Ce qui est fait, ce qui reste (priorisé, gratuit vs à clé) et les principes d'ajout : voir
