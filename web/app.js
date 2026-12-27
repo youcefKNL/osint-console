@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.51.0";
+const APP_VERSION = "0.52.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -646,7 +646,20 @@ function renderWatch(entries) {
   box.querySelectorAll(".w-check").forEach((b) => b.onclick = () => watchCheck(+b.dataset.id));
   box.querySelectorAll(".w-del").forEach((b) => b.onclick = () => watchRemove(+b.dataset.id));
 }
-async function loadWatch() { try { const r = await (await fetch("/api/watch/list")).json(); renderWatch(r.entries || []); } catch (e) {} }
+async function loadWatch() { try { const r = await (await fetch("/api/watch/list")).json(); renderWatch(r.entries || []); } catch (e) {} loadHistory(); }
+function renderHistory(events) {
+  const box = $("watch-hist"); if (!box) return;
+  if (!events.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<h3>🕑 Historique des changements <span class="sub">— ${events.length} événement(s) datés</span></h3>`
+    + events.map((e) => {
+        const sign = e.change === "new"
+          ? `<span class="hist-new">+ ${esc(e.label)}</span>`
+          : `<span class="hist-gone">− ${esc(e.label)}</span>`;
+        const who = esc(e.value || e.watch_label || "cible supprimée");
+        return `<div class="hist-row"><span class="muted when">${esc(timeAgo(e.ts))}</span> <span class="pill">${esc(e.kind || "?")}</span> <b>${who}</b> ${sign}</div>`;
+      }).join("");
+}
+async function loadHistory() { try { const r = await (await fetch("/api/watch/history")).json(); renderHistory(r.events || []); } catch (e) {} }
 async function watchAdd() {
   const kind = $("watch-kind").value, value = $("watch-value").value.trim(), label = $("watch-label").value.trim();
   if (!value) { $("watch-value").focus(); return; }
