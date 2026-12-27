@@ -88,6 +88,7 @@ class SettingsReq(BaseModel):
     vt_api_key: str = Field(default="", max_length=256)
     hunter_api_key: str = Field(default="", max_length=256)
     emailrep_api_key: str = Field(default="", max_length=256)
+    shodan_api_key: str = Field(default="", max_length=256)
 
 
 # ───────────────────────── OSINT ─────────────────────────
@@ -241,7 +242,8 @@ def api_get_settings() -> dict:
             "abuseipdb_configured": bool(db.get_setting("abuseipdb_api_key", "")),
             "vt_configured": bool(db.get_setting("vt_api_key", "")),
             "hunter_configured": bool(db.get_setting("hunter_api_key", "")),
-            "emailrep_configured": bool(db.get_setting("emailrep_api_key", ""))}
+            "emailrep_configured": bool(db.get_setting("emailrep_api_key", "")),
+            "shodan_configured": bool(db.get_setting("shodan_api_key", ""))}
 
 
 @app.post("/api/settings")
@@ -258,12 +260,15 @@ def api_set_settings(req: SettingsReq) -> dict:
         db.set_setting("hunter_api_key", req.hunter_api_key.strip())
     if req.emailrep_api_key.strip():
         db.set_setting("emailrep_api_key", req.emailrep_api_key.strip())
+    if req.shodan_api_key.strip():
+        db.set_setting("shodan_api_key", req.shodan_api_key.strip())
     return {"ok": True,
             "hibp_configured": bool(db.get_setting("hibp_api_key", "")),
             "abuseipdb_configured": bool(db.get_setting("abuseipdb_api_key", "")),
             "vt_configured": bool(db.get_setting("vt_api_key", "")),
             "hunter_configured": bool(db.get_setting("hunter_api_key", "")),
-            "emailrep_configured": bool(db.get_setting("emailrep_api_key", ""))}
+            "emailrep_configured": bool(db.get_setting("emailrep_api_key", "")),
+            "shodan_configured": bool(db.get_setting("shodan_api_key", ""))}
 
 
 @app.get("/api/kb")

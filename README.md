@@ -23,7 +23,7 @@ Extraite du module OSINT de RedOps pour être améliorée de façon autonome.
   et teste ce pseudo en un clic sur ~50 plateformes. **Réputation email** (EmailRep) si une clé optionnelle est posée.
 - **Mot de passe compromis ?** — HIBP Pwned Passwords en k-anonymat.
 - **Domaine** — sous-domaines (crt.sh + HackerTarget), **DNS complet** (MX/NS/SPF/DMARC + fournisseur mail), whois (RDAP), **archive web** (Wayback) et **scans publics** (urlscan.io). **Réputation** (VirusTotal) et **emails du domaine** (Hunter.io) si une clé optionnelle est posée dans Réglages.
-- **IP** — géolocalisation (ip-api.com), **domaines hébergés** (reverse IP), ports ouverts & CVE connues (Shodan InternetDB), RDAP ; tout gratuit, sans clé. **Réputation d'abus** (AbuseIPDB) si une clé optionnelle est posée dans Réglages.
+- **IP** — géolocalisation (ip-api.com), **domaines hébergés** (reverse IP), ports ouverts & CVE connues (Shodan InternetDB), RDAP ; tout gratuit, sans clé. **Réputation d'abus** (AbuseIPDB) et **détails complets d'hôte** (Shodan avec clé) si une clé optionnelle est posée dans Réglages.
 - **Téléphone** — pays, opérateur, type de ligne, fuseaux & formats, **100% hors-ligne** (lib phonenumbers).
 - **Bitcoin** — solde, nombre de transactions, total reçu/envoyé (blockchain.info).
 - **Ethereum** — solde, transactions, **nom ENS**, valeur estimée (Blockscout).

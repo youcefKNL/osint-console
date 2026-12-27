@@ -61,7 +61,8 @@ Taxonomie issue de la recherche initiale (osintguide, SpiderFoot, cartes OSINT).
 
 Puissantes mais nécessitent une inscription. À brancher derrière une clé saisie dans Réglages.
 
-- **Shodan (complet)** — services, bannières, historique, bien au-delà d'InternetDB.
+- ~~**Shodan (complet)**~~ — ✅ fait (v0.20.0) : org, OS, services/bannières, tags, hostnames,
+  domaines et CVE via l'API Shodan (clé) dans la carte IP, au-delà d'InternetDB. Clé optionnelle.
 - ~~**VirusTotal**~~ — ✅ fait (v0.17.0, **domaine**) : détections malveillant/suspect/inoffensif,
   réputation et catégories dans la carte Domaine ; clé optionnelle (Réglages, locale). IP/fichier
   et résolutions passives : itérations suivantes.

@@ -973,6 +973,32 @@ def abuseipdb_intel(ip: str) -> dict:
             "tor": bool(data.get("isTor")), "last_reported": (data.get("lastReportedAt") or "")[:10]}
 
 
+def shodan_host(ip: str) -> dict:
+    """Détails complets d'une IP via l'API Shodan (clé). {} si pas de clé ou rien.
+    Complète InternetDB (sans clé) : org, OS, services/bannières, tags, domaines, dernière MAJ.
+    Modèle HIBP : clé saisie dans Réglages, stockée en local, jamais versionnée ni renvoyée."""
+    from . import db
+    key = db.get_setting("shodan_api_key", "").strip()
+    if not key:
+        return {}
+    url = "https://api.shodan.io/shodan/host/" + urllib.parse.quote(ip) + "?key=" + urllib.parse.quote(key)
+    try:
+        data, st = _http_json(url, timeout=12)
+    except Exception:
+        return {}
+    if st != 200 or not isinstance(data, dict) or not data.get("ip_str"):
+        return {}
+    services = [{"port": d.get("port"), "transport": d.get("transport", ""),
+                 "product": d.get("product") or "", "version": d.get("version", "")}
+                for d in (data.get("data") or [])[:20]]
+    return {"org": data.get("org", ""), "isp": data.get("isp", ""), "os": data.get("os") or "",
+            "country": data.get("country_name", ""), "city": data.get("city") or "",
+            "last_update": (data.get("last_update") or "")[:10],
+            "ports": data.get("ports") or [], "hostnames": data.get("hostnames") or [],
+            "domains": data.get("domains") or [], "vulns": data.get("vulns") or [],
+            "tags": data.get("tags") or [], "services": services}
+
+
 def ip_intel(ip: str) -> dict:
     """Tout sur une IP, en vrai, dans l'app : géoloc + domaines hébergés + CVE connues (Shodan) + RDAP."""
     sdb = _shodan_internetdb(ip)
@@ -980,6 +1006,7 @@ def ip_intel(ip: str) -> dict:
     geo = _ip_geo(ip)
     reverse = _reverse_ip(ip)
     abuse = abuseipdb_intel(ip)
+    shodan_full = shodan_host(ip)
     exploitable = []
     if sdb.get("ports"):
         exploitable.append({"action": "nuclei-web", "arg": ip,
@@ -989,8 +1016,11 @@ def ip_intel(ip: str) -> dict:
         sources.append("HackerTarget (reverse IP)")
     if abuse:
         sources.append("AbuseIPDB")
+    if shodan_full:
+        sources.append("Shodan (clé)")
     return {"checked": True, "ip": ip, "shodan": sdb, "rdap": rdap, "geo": geo,
-            "reverse": reverse, "abuse": abuse, "sources": sources, "exploitable": exploitable}
+            "reverse": reverse, "abuse": abuse, "shodan_full": shodan_full,
+            "sources": sources, "exploitable": exploitable}
 
 
 def _crtsh_subs(domain: str) -> list[str]:
