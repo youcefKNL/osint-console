@@ -586,6 +586,33 @@ def _hn_user(u: str) -> dict:
             "url": "https://news.ycombinator.com/user?id=" + urllib.parse.quote(u)}
 
 
+def mastodon_intel(handle: str) -> dict:
+    """Compte Mastodon via l'API lookup (gratuit, sans clé). Accepte 'pseudo' (cherché sur
+    mastodon.social) ou 'pseudo@instance' (cette instance). Remonte les champs vérifiés (liens
+    perso = pivots). Standard ouvert, pas de mur anti-bot."""
+    h = handle.strip().lstrip("@")
+    if not h:
+        return {}
+    user, _, inst = h.partition("@")
+    instance = inst or "mastodon.social"
+    try:
+        data, st = _http_json("https://" + instance + "/api/v1/accounts/lookup?acct="
+                              + urllib.parse.quote(user), timeout=8)
+    except Exception:
+        return {}
+    if st != 200 or not isinstance(data, dict) or not data.get("username"):
+        return {}
+    note = re.sub("<[^>]+>", " ", data.get("note") or "").strip()
+    fields = [{"name": f.get("name"), "value": re.sub("<[^>]+>", " ", f.get("value") or "").strip(),
+               "verified": bool(f.get("verified_at"))} for f in (data.get("fields") or [])]
+    c = data.get("created_at") or ""
+    return {"username": data.get("username"), "acct": data.get("acct"),
+            "display_name": data.get("display_name") or "", "url": data.get("url") or "",
+            "instance": instance, "bot": bool(data.get("bot")),
+            "followers": data.get("followers_count", 0), "statuses": data.get("statuses_count", 0),
+            "created": c[:10], "bio": note[:200], "fields": fields[:4]}
+
+
 def npm_packages(username: str, limit: int = 10) -> dict:
     """Paquets npm publiés par un mainteneur (registre public, sans clé). Filtre précis via le
     champ maintainers (le search npm est flou). Remonte aussi l'email mainteneur si présent (pivot)."""
@@ -685,7 +712,8 @@ def username_extras(username: str) -> dict:
     """Profils riches liés à un pseudo : Hacker News, Dev.to, Keybase, GitLab — gratuit, sans clé."""
     return {"hackernews": _hn_user(username), "devto": _devto_user(username),
             "keybase": keybase_intel(username), "gitlab": gitlab_intel(username),
-            "reddit": reddit_intel(username), "npm": npm_packages(username)}
+            "reddit": reddit_intel(username), "npm": npm_packages(username),
+            "mastodon": mastodon_intel(username)}
 
 
 def eth_intel(addr: str) -> dict:

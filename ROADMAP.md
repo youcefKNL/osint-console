@@ -135,10 +135,15 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
   (`/-/v1/search?text=maintainer:`), sans clé, vérifié en live. Liste des paquets + **email
   mainteneur** (pivot email dans le graphe). Filtrage précis par le champ `maintainers`.
 
+- ~~**Source Mastodon / fédiverse**~~ — ✅ fait (v0.43.0) : `mastodon_intel` via l'API `accounts/lookup`
+  (gratuit, sans clé, vérifié en live). Accepte `pseudo` (cherché sur mastodon.social) ou
+  `pseudo@instance`. Remonte abonnés, date, bio et surtout les **champs vérifiés** (GitHub, site
+  perso…) comme nœuds pivotables. Limite assumée : un pseudo nu n'est cherché que sur mastodon.social.
+
 ### Backlog sources gratuites (prochains crans de la boucle)
 - **PyPI (auteur)** — pseudo → paquets. ⚠️ pas d'API user→paquets sans clé (libraries.io exige une
   clé) ; piste : page profil HTML `pypi.org/user/<u>/` (parsing léger) ou laisser de côté.
-- **Mastodon / fédiverse** — WebFinger `acct:user@instance` → profil, serveur (standard ouvert).
+- **GitHub Gists** — gists publics d'un login (API déjà utilisée pour GitHub).
 - **Mastodon / fédiverse** — WebFinger `acct:user@instance` → profil, serveur (standard ouvert).
 - **GitHub Gists** — gists publics d'un login (API déjà utilisée pour GitHub).
 - **Autres registres d'entreprises** — au-delà de la France, selon besoin.

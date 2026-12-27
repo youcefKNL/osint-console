@@ -63,6 +63,12 @@ async def run_pseudo(pseudo: str, delay: float) -> None:
     if np.get("packages"):
         noms = ", ".join(p["name"] for p in np["packages"][:8])
         print(f"  npm : {np['url']} — {np.get('count', 0)} paquet(s){' · ✉ ' + np['email'] if np.get('email') else ''} — {noms}")
+    ma = ex.get("mastodon") or {}
+    if ma.get("username"):
+        print(f"  Mastodon : {ma['url']} — {ma.get('followers', 0)} abonné(s), inscrit {ma.get('created') or '?'}")
+        for f in ma.get("fields", []):
+            if f.get("verified"):
+                print(f"    ✅ {f['name']} : {f['value']}")
     if hn.get("id"):
         print(f"  Hacker News : {hn['url']} — karma {hn.get('karma', 0)}")
     if dv.get("name"):

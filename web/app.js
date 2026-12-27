@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.42.0";
+const APP_VERSION = "0.43.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -169,6 +169,16 @@ async function runPersonLive() {
       blocks.push(`<div class="block"><h4>🦊 GitLab — ${esc(gl.username)}</h4>
         <div>${facts}<div class="chips"><a class="chip" href="${esc(gl.url)}" target="_blank" rel="noopener noreferrer">Profil</a></div></div></div>`);
       G.link(uId, G.add("account", gl.url, "GitLab:" + gl.username, gl.url));
+    }
+    if (ex.mastodon && ex.mastodon.username) {
+      const ma = ex.mastodon;
+      const fields = (ma.fields || []).map((f) => `<div class="kv muted">${f.verified ? "✅ " : ""}${esc(f.name)} : ${esc(f.value)}</div>`).join("");
+      blocks.push(`<div class="block"><h4>🐘 Mastodon — @${esc(ma.username)}@${esc(ma.instance)}${ma.bot ? " <span class=\"muted\">(bot)</span>" : ""}</h4>
+        <div class="kv">${esc(ma.display_name || "")} · ${(ma.followers || 0).toLocaleString("fr")} abonné(s) · ${ma.statuses} pouets · inscrit ${esc(ma.created || "?")}</div>
+        ${ma.bio ? `<div class="muted">${esc(ma.bio)}</div>` : ""}${fields}
+        <div class="chips"><a class="chip" href="${esc(ma.url)}" target="_blank" rel="noopener noreferrer">Profil</a></div></div>`);
+      const maId = G.add("account", ma.url, "Mastodon:" + ma.acct, ma.url); G.link(uId, maId);
+      (ma.fields || []).forEach((f) => { const m = (f.value || "").match(/https?:\/\/[^\s]+/); if (m) G.link(maId, G.add("account", m[0], (f.verified ? "✅ " : "") + f.name, m[0])); });
     }
     if (ex.npm && (ex.npm.packages || []).length) {
       const np = ex.npm;
