@@ -742,17 +742,32 @@ def _ip_geo(ip: str) -> dict:
     return g
 
 
+def _reverse_ip(ip: str) -> list[str]:
+    """Autres domaines hébergés sur une IP (HackerTarget reverse IP, gratuit, rate-limité)."""
+    try:
+        txt = _http_text("https://api.hackertarget.com/reverseiplookup/?q=" + urllib.parse.quote(ip), 10)
+    except Exception:
+        return []
+    if not txt or "error" in txt.lower() or "API count exceeded" in txt or "No records" in txt:
+        return []
+    return sorted({l.strip().lower() for l in txt.splitlines() if l.strip() and "." in l})[:60]
+
+
 def ip_intel(ip: str) -> dict:
-    """Tout sur une IP, en vrai, dans l'app : géoloc + CVE connues (Shodan InternetDB) + RDAP."""
+    """Tout sur une IP, en vrai, dans l'app : géoloc + domaines hébergés + CVE connues (Shodan) + RDAP."""
     sdb = _shodan_internetdb(ip)
     rdap = _rdap("ip", ip)
     geo = _ip_geo(ip)
+    reverse = _reverse_ip(ip)
     exploitable = []
     if sdb.get("ports"):
         exploitable.append({"action": "nuclei-web", "arg": ip,
                             "label": f"Scanner les CVE sur {ip} (nuclei)"})
+    sources = ["ip-api.com", "Shodan InternetDB", "RDAP"]
+    if reverse:
+        sources.append("HackerTarget (reverse IP)")
     return {"checked": True, "ip": ip, "shodan": sdb, "rdap": rdap, "geo": geo,
-            "sources": ["ip-api.com", "Shodan InternetDB", "RDAP"], "exploitable": exploitable}
+            "reverse": reverse, "sources": sources, "exploitable": exploitable}
 
 
 def _crtsh_subs(domain: str) -> list[str]:
@@ -783,6 +798,34 @@ def _hackertarget_subs(domain: str) -> list[str]:
         return sorted(subs)
     except Exception:
         return []
+
+
+def _dns_records(domain: str) -> dict:
+    """Enregistrements DNS via dns.google (DoH, gratuit sans clé) : MX, NS, SPF, DMARC + fournisseur mail."""
+    def q(name: str, typ: str) -> list[str]:
+        try:
+            data, st = _http_json("https://dns.google/resolve?name=" + urllib.parse.quote(name) + "&type=" + typ, timeout=8)
+        except Exception:
+            return []
+        if st != 200 or not isinstance(data, dict):
+            return []
+        return [str(a.get("data", "")).strip('"') for a in (data.get("Answer") or []) if a.get("data")]
+    mx = sorted({m.split()[-1].rstrip(".") for m in q(domain, "MX") if m})
+    ns = sorted({n.rstrip(".") for n in q(domain, "NS")})
+    spf = next((t for t in q(domain, "TXT") if t.lower().startswith("v=spf1")), "")
+    dmarc = next((t for t in q("_dmarc." + domain, "TXT") if "v=dmarc1" in t.lower()), "")
+    if not (mx or ns or spf or dmarc):
+        return {}
+    mxl = " ".join(mx).lower()
+    provider = ""
+    for key, name in [("google", "Google Workspace"), ("protection.outlook", "Microsoft 365"),
+                      ("outlook", "Microsoft 365"), ("pphosted", "Proofpoint"), ("mimecast", "Mimecast"),
+                      ("proton", "Proton"), ("zoho", "Zoho"), ("ovh", "OVH"), ("gandi", "Gandi"),
+                      ("icloud", "iCloud"), ("yandex", "Yandex"), ("amazonaws", "Amazon SES")]:
+        if key in mxl:
+            provider = name
+            break
+    return {"mx": mx, "ns": ns, "spf": spf, "dmarc": dmarc, "provider": provider}
 
 
 def _wayback(domain: str) -> dict:
@@ -847,10 +890,11 @@ async def domain_intel(domain: str) -> dict:
     hosts = [{"host": h, "ips": ips} for h, ips in resolved if ips]
     all_ips = sorted({ip for _, ips in resolved for ip in ips})
 
-    rdap, wb, us = await asyncio.gather(
+    rdap, wb, us, dns = await asyncio.gather(
         asyncio.to_thread(_rdap, "domain", domain),
         asyncio.to_thread(_wayback, domain),
         asyncio.to_thread(_urlscan, domain),
+        asyncio.to_thread(_dns_records, domain),
     )
 
     exploitable = [{"action": "subfinder", "arg": domain, "label": f"Énumération passive subfinder sur {domain}"}]
@@ -864,10 +908,11 @@ async def domain_intel(domain: str) -> dict:
     sources += ["DNS", "RDAP"]
     if wb: sources.append("Wayback")
     if us: sources.append("urlscan.io")
+    if dns: sources.append("DNS (DoH)")
 
     return {"checked": True, "domain": domain, "sub_count": len(subs),
             "resolved_count": len(hosts), "hosts": hosts, "ips": all_ips,
-            "rdap": rdap, "wayback": wb, "urlscan": us,
+            "rdap": rdap, "wayback": wb, "urlscan": us, "dns": dns,
             "exploitable": exploitable, "sources": sources}
 
 

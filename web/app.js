@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.6.0";
+const APP_VERSION = "0.7.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -175,10 +175,17 @@ async function runDomain() {
     h += `<div class="kv">🔎 urlscan.io : ${us.total} scan(s) public(s)${(us.ips || []).length ? ` · IP vues : ${esc(us.ips.join(", "))}` : ""}</div>`;
     h += (us.scans || []).slice(0, 6).map((sc) => `<div class="hostrow muted">${esc(sc.time)} ${esc(sc.server || "")} <a href="${esc(sc.url)}" target="_blank" rel="noopener noreferrer">${esc(sc.url)}</a></div>`).join("");
   }
+  const dns = r.dns || {};
+  if ((dns.mx || []).length || (dns.ns || []).length) {
+    h += `<div class="kv">✉️ Mail : <b>${esc(dns.provider || "—")}</b>${(dns.mx || []).length ? ` · MX : ${esc(dns.mx.join(", "))}` : ""}</div>`;
+    if ((dns.ns || []).length) h += `<div class="kv muted">NS : ${esc(dns.ns.join(", "))}</div>`;
+    h += `<div class="kv muted">SPF ${dns.spf ? "✅" : "❌"} · DMARC ${dns.dmarc ? "✅" : "❌"}</div>`;
+  }
   out.innerHTML = h + `</div>`;
   const dId = G.add("domain", r.domain);
   (r.hosts || []).slice(0, 60).forEach((x) => { const hId = G.add("host", x.host); G.link(dId, hId); (x.ips || []).forEach((ip) => G.link(hId, G.add("ip", ip))); });
   (us.ips || []).slice(0, 20).forEach((ip) => G.link(dId, G.add("ip", ip)));
+  (dns.mx || []).forEach((m) => G.link(dId, G.add("host", m)));
 }
 
 /* ───────── IP ───────── */
@@ -197,11 +204,14 @@ async function runIp() {
   const g = r.geo || {};
   if (g.country) h += `<div class="kv">📍 ${esc([g.city, g.region, g.country].filter(Boolean).join(", "))}${g.maps ? ` — <a href="${esc(g.maps)}" target="_blank" rel="noopener noreferrer">carte</a>` : ""}</div>`;
   if (g.org || g.isp) h += `<div class="kv muted">Opérateur : ${esc(g.org || g.isp)} ${esc(g.as || "")}</div>`;
+  const rev = r.reverse || [];
+  if (rev.length) h += `<div class="kv">🔁 ${rev.length} domaine(s) hébergé(s) sur cette IP : ${esc(rev.slice(0, 30).join(", "))}${rev.length > 30 ? " …" : ""} <span class="muted">(clique un nœud domaine du graphe pour rebondir)</span></div>`;
   out.innerHTML = h + `</div>`;
   const ipId = G.add("ip", ip);
   if (g.lat != null && g.maps) G.link(ipId, G.add("gps", `${g.lat},${g.lon}`, `📍 ${g.city || g.country || "localisation"}`, g.maps));
   (s.hostnames || []).forEach((h2) => G.link(ipId, G.add("host", h2)));
   (s.vulns || []).slice(0, 20).forEach((v) => G.link(ipId, G.add("vuln", v)));
+  rev.slice(0, 30).forEach((d) => G.link(ipId, G.add("domain", d)));
 }
 
 /* ───────── Photo / Vidéo ───────── */

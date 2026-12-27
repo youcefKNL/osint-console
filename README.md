@@ -18,8 +18,8 @@ Extraite du module OSINT de RedOps pour être améliorée de façon autonome.
   identifiants à changer d'urgence.
 - **Gravatar** — un email → son profil public et les **comptes liés** (réseaux sociaux) : d'excellents points de rebond.
 - **Mot de passe compromis ?** — HIBP Pwned Passwords en k-anonymat.
-- **Domaine** — sous-domaines (crt.sh + HackerTarget), résolution DNS, whois (RDAP), **archive web** (Wayback) et **scans publics** (urlscan.io).
-- **IP** — géolocalisation (ip-api.com), ports ouverts & CVE connues (Shodan InternetDB), RDAP ; tout gratuit, sans clé.
+- **Domaine** — sous-domaines (crt.sh + HackerTarget), **DNS complet** (MX/NS/SPF/DMARC + fournisseur mail), whois (RDAP), **archive web** (Wayback) et **scans publics** (urlscan.io).
+- **IP** — géolocalisation (ip-api.com), **domaines hébergés** (reverse IP), ports ouverts & CVE connues (Shodan InternetDB), RDAP ; tout gratuit, sans clé.
 - **Téléphone** — pays, opérateur, type de ligne, fuseaux & formats, **100% hors-ligne** (lib phonenumbers).
 - **Bitcoin** — solde, nombre de transactions, total reçu/envoyé (blockchain.info).
 - **Photo** — EXIF, GPS, appareil, miniature cachée, données après fin d'image (stégano), pistes détective.
