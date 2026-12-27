@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.53.0";
+const APP_VERSION = "0.54.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -652,7 +652,7 @@ function renderHistory(events) {
   if (!events.length) { box.innerHTML = ""; return; }
   const recentNew = events.filter((e) => e.change === "new" && (Date.now() - new Date(e.ts).getTime()) < 86400000).length;
   const badge = recentNew ? ` <span class="pill alert-pill">🔴 ${recentNew} nouveauté(s) sous 24 h</span>` : "";
-  box.innerHTML = `<h3>🕑 Historique des changements <span class="sub">— ${events.length} événement(s) datés</span>${badge}</h3>`
+  box.innerHTML = `<h3>🕑 Historique des changements <span class="sub">— ${events.length} événement(s) datés</span>${badge} <button id="hist-export">📋 Exporter (.md)</button></h3>`
     + events.map((e) => {
         const sign = e.change === "new"
           ? `<span class="hist-new">+ ${esc(e.label)}</span>`
@@ -660,6 +660,7 @@ function renderHistory(events) {
         const who = esc(e.value || e.watch_label || "cible supprimée");
         return `<div class="hist-row"><span class="muted when">${esc(timeAgo(e.ts))}</span> <span class="pill">${esc(e.kind || "?")}</span> <b>${who}</b> ${sign}</div>`;
       }).join("");
+  $("hist-export").onclick = () => downloadText("historique-surveillance.md", dataToMarkdown("Historique de surveillance", { evenements: events }));
 }
 async function loadHistory() { try { const r = await (await fetch("/api/watch/history")).json(); renderHistory(r.events || []); } catch (e) {} }
 async function watchAdd() {

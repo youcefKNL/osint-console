@@ -33,7 +33,12 @@ nouveau compte, nouveau sous-domaine). Le diff par cible existait déjà (`watch
   Logique du filtre 24 h vérifiée. **Auto-re-scan périodique volontairement différé** : relancer
   check-all automatiquement taperait les APIs gratuites à chaque ouverture ; le déclencheur reste le
   bouton « Tout contrôler ». À rouvrir seulement si un vrai planificateur côté serveur est ajouté.
-- [ ] **Export de l'historique** (`.md`) réutilisant `dataToMarkdown`.
+- ~~**Export de l'historique** (`.md`)~~ — ✅ fait (v0.54.0) : bouton « 📋 Exporter (.md) » sur l'en-tête du
+  panneau Historique, via `dataToMarkdown({evenements})` + `downloadText` (une ligne par événement daté).
+  Aperçu du rendu vérifié.
+
+**Direction bouclée.** Surveillance = watchlist + diff + journal persistant + rendu daté + alerte 24 h +
+export. Seul l'auto-re-scan périodique reste différé (demande un planificateur serveur, cf. ci-dessus).
 
 ---
 
