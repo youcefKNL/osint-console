@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.47.0";
+const APP_VERSION = "0.48.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -561,6 +561,7 @@ function reportToMarkdown(r) {
     if (p.github) L.push(`- GitHub : ${p.github.login} — ${p.github.url}`);
     if (p.gitlab) L.push(`- GitLab : ${p.gitlab.username} — ${p.gitlab.url}`);
     (p.liens || []).forEach((l) => L.push(`- ${l.label} : ${l.url}`));
+    (p.emails || []).forEach((e) => L.push(`- ✉️ Email trouvé : ${e}`));
     (p.keybase && p.keybase.proofs || []).forEach((k) => L.push(`- Keybase/${k.type || "lien"} : ${k.name} — ${k.url}`));
     L.push("");
   });
@@ -593,6 +594,10 @@ async function runReport() {
     if ((p.liens || []).length) {
       h += `<div class="chips">${p.liens.map((l) => `<a class="chip" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>`).join("")}</div>`;
       p.liens.forEach((l) => G.link(pid, G.add("account", l.url, l.label, l.url)));
+    }
+    if ((p.emails || []).length) {
+      h += `<div class="kv"><span class="muted">✉️ Email(s) trouvé(s) :</span> <b>${p.emails.map(esc).join(", ")}</b> <span class="muted">(clique le nœud email du graphe pour rebondir)</span></div>`;
+      p.emails.forEach((e) => G.link(pid, G.add("email", e, "✉️ " + e, "")));
     }
     if (p.gitlab) { const gid = G.add("account", p.gitlab.url, "GitLab:" + p.gitlab.username, p.gitlab.url); G.link(pid, gid); h += `<div class="kv"><span class="muted">🦊 GitLab :</span> <a href="${esc(p.gitlab.url)}" target="_blank" rel="noopener noreferrer">${esc(p.gitlab.username)}</a>${p.gitlab.name ? " <span class=\"muted\">" + esc(p.gitlab.name) + "</span>" : ""}</div>`; }
     if (p.keybase && (p.keybase.proofs || []).length) {

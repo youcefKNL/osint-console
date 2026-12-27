@@ -1566,7 +1566,8 @@ async def person_report(target: str) -> dict:
             v = ex.get(key) or {}
             if v.get("url"):
                 liens.append({"label": label, "url": v["url"]})
-        out["pseudos"].append({"pseudo": p, "present": present, "liens": liens,
+        emails = sorted({e for e in [(ex.get("npm") or {}).get("email"), g.get("email")] if e})  # emails trouvés (pivots)
+        out["pseudos"].append({"pseudo": p, "present": present, "liens": liens, "emails": emails,
                                "github": {"login": g.get("login"), "url": g.get("url"), "name": g.get("name")} if g.get("login") else None,
                                "gitlab": {"username": gl["username"], "url": gl["url"], "name": gl.get("name")} if gl.get("username") else None,
                                "keybase": {"username": kb["username"], "profile_url": kb["profile_url"], "proofs": kb["proofs"]} if kb.get("proofs") else None})

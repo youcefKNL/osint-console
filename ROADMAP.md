@@ -158,6 +158,10 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
   Au passage, correction d'un libellé périmé (« OpenCorporates » → « annuaire des entreprises »,
   le back utilise l'API gouv française).
 
+- ~~**Fiche : emails découverts pivotables**~~ — ✅ fait (v0.48.0) : `person_report` remonte les emails
+  trouvés par pseudo (email mainteneur npm + email profil GitHub) comme nœuds email pivotables
+  (pseudo → vrai email → fuites). Rendus fiche + graphe + export `.md`. Vérifié live.
+
 ### Backlog sources gratuites (prochains crans de la boucle)
 - **PyPI (auteur)** — pseudo → paquets. ⚠️ pas d'API user→paquets sans clé (libraries.io exige une
   clé) ; piste : page profil HTML `pypi.org/user/<u>/` (parsing léger) ou laisser de côté.
