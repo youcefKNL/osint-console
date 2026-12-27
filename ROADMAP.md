@@ -148,6 +148,11 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
   les cartes IP et Domaine, via un sérialiseur générique `dataToMarkdown` (réutilisé, pas de code
   par champ). Rapport lisible à archiver/partager, comme la fiche personne.
 
+- ~~**Fiche personne : couverture complète**~~ — ✅ fait (v0.46.0) : `person_report` agrège désormais
+  aussi Reddit, npm, Mastodon, Hacker News, Dev.to (via `username_extras`, qui remplace deux appels
+  réseau redondants). Liens rendus dans la fiche, le graphe et l'export `.md`. La fiche couvre enfin
+  autant que la carte Pseudo.
+
 ### Backlog sources gratuites (prochains crans de la boucle)
 - **PyPI (auteur)** — pseudo → paquets. ⚠️ pas d'API user→paquets sans clé (libraries.io exige une
   clé) ; piste : page profil HTML `pypi.org/user/<u>/` (parsing léger) ou laisser de côté.

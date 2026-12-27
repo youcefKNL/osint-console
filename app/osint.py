@@ -1558,9 +1558,15 @@ async def person_report(target: str) -> dict:
         res = await check_usernames(p)
         present = [{"site": r["site"], "url": r["url"]} for r in res if r.get("status") == "présent"]
         g = github_intel(p)
-        kb = keybase_intel(p)
-        gl = gitlab_intel(p)
-        out["pseudos"].append({"pseudo": p, "present": present,
+        ex = username_extras(p)  # keybase + gitlab + reddit + npm + mastodon + HN + Dev.to (un seul lot)
+        kb, gl = ex.get("keybase") or {}, ex.get("gitlab") or {}
+        liens = []
+        for key, label in (("reddit", "👽 Reddit"), ("npm", "📦 npm"), ("mastodon", "🐘 Mastodon"),
+                           ("hackernews", "🟧 HN"), ("devto", "✍️ Dev.to")):
+            v = ex.get(key) or {}
+            if v.get("url"):
+                liens.append({"label": label, "url": v["url"]})
+        out["pseudos"].append({"pseudo": p, "present": present, "liens": liens,
                                "github": {"login": g.get("login"), "url": g.get("url"), "name": g.get("name")} if g.get("login") else None,
                                "gitlab": {"username": gl["username"], "url": gl["url"], "name": gl.get("name")} if gl.get("username") else None,
                                "keybase": {"username": kb["username"], "profile_url": kb["profile_url"], "proofs": kb["proofs"]} if kb.get("proofs") else None})
