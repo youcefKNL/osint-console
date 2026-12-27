@@ -121,6 +121,8 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
 - ~~**Front : pas de carte bloquée**~~ — ✅ fait (v0.38.0) : `postJSON` ne jette plus — en cas
   d'erreur réseau/HTTP il renvoie `{}`, donc la carte affiche « injoignable » au lieu de rester
   figée sur « Interrogation… ». Comportement vérifié (réseau KO, 500, OK).
+- ~~**Doc des clés optionnelles**~~ — ✅ fait (v0.39.0) : README liste les 7 sources à clé, la carte
+  enrichie et où obtenir chaque clé ; rappel que tout marche sans clé et que rien n'est versionné.
 
 ---
 

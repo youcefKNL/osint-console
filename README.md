@@ -127,10 +127,24 @@ dépendances : FastAPI/uvicorn (serveur), `python-multipart` (upload), Pillow + 
 (EXIF photo, HEIC iPhone), `phonenumbers` (analyse de numéros, hors-ligne). Le graphe utilise
 vis-network (CDN).
 
-## Clé HaveIBeenPwned (optionnelle)
+## Clés API optionnelles
 
-⚙ Réglages → colle ta clé. Elle est stockée dans `osint.db` (local) et **jamais** renvoyée par l'API.
-Sans clé, la recherche de fuites utilise XposedOrNot + LeakCheck (gratuits, couverture partielle).
+Tout fonctionne **sans aucune clé** (sources gratuites publiques). Chaque clé ci-dessous **enrichit**
+une carte ; colle-la dans ⚙ **Réglages**. Elles sont stockées dans `osint.db` (local), **jamais**
+renvoyées par l'API ni versionnées, et enregistrer une clé n'efface pas les autres.
+
+| Source | Carte enrichie | Où obtenir une clé (gratuit/essai) |
+|--------|----------------|-------------------------------------|
+| **HaveIBeenPwned** | Fuites email | haveibeenpwned.com/API/Key |
+| **AbuseIPDB** | IP (réputation d'abus) | abuseipdb.com/account/api |
+| **VirusTotal** | Domaine (réputation) | virustotal.com → compte → API key |
+| **Hunter.io** | Domaine (emails) | hunter.io → API |
+| **EmailRep** | Réputation email | emailrep.io/key |
+| **Shodan** | IP (détails d'hôte) | account.shodan.io |
+| **Censys** | IP (ID + secret) | search.censys.io/account/api |
+
+Sans clé, la recherche de fuites utilise XposedOrNot + LeakCheck (gratuits, couverture partielle),
+et les cartes IP/Domaine conservent leurs sources gratuites (ip-api, Shodan InternetDB, crt.sh, etc.).
 
 ## Licence
 
