@@ -94,10 +94,17 @@ C'est un lien **privé** (ton login GitHub) et **temporaire** (uniquement tant q
 tourne) — il n'existe donc **pas** de lien fixe à écrire ici à l'avance. Pour une URL **publique et
 permanente**, il faut un hébergeur externe (Render, Hugging Face Spaces…), pas GitHub.
 
+## Roadmap
+
+Ce qui est fait, ce qui reste (priorisé, gratuit vs à clé) et les principes d'ajout : voir
+**[ROADMAP.md](ROADMAP.md)**.
+
 ## Pile
 
 FastAPI + SQLite + JS vanilla. Cœur OSINT en stdlib `urllib` (zéro dépendance réseau externe) ;
-seules dépendances : FastAPI/uvicorn (serveur), `python-multipart` (upload), Pillow (EXIF photo).
+dépendances : FastAPI/uvicorn (serveur), `python-multipart` (upload), Pillow + pillow-heif
+(EXIF photo, HEIC iPhone), `phonenumbers` (analyse de numéros, hors-ligne). Le graphe utilise
+vis-network (CDN).
 
 ## Clé HaveIBeenPwned (optionnelle)
 
