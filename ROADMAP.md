@@ -83,10 +83,15 @@ pseudo, voir Dette) et le **P3** ci-dessous.
 - ~~**Registres d'entreprises**~~ — ✅ fait (v0.23.0, **France**) : carte Entreprise via l'annuaire
   officiel data.gouv (gratuit, sans clé) — SIREN, dirigeants, siège, activité, état. OpenCorporates
   (mondial) exige désormais une clé → éventuelle option future. Pistes : dirigeant → nœud personne.
-- **Transport** : suivi de vols / navires (APIs dédiées, souvent à clé).
+- ~~**Transport**~~ — ✅ fait (v0.25.0, **vols**) : carte Vol/avion via OpenSky Network (gratuit, sans
+  clé) — position live, altitude, vitesse, pays par ICAO24 ou callsign ; lien carte + nœud graphe.
+  Navires (AIS) non couverts (pas de source gratuite fiable sans clé) → éventuel plus tard.
 - ~~**Agrégateur « personne »**~~ — ✅ fait (v0.24.0) : carte **Fiche personne** + endpoint
   `/api/osint/report` qui enchaîne nos sources (fuites, GitHub, Gravatar, domaine, comptes confirmés)
   en une fiche unique et alimente le graphe. Réutilise `osint_run.py`. Cible email **ou** pseudo.
+
+**P3 terminé.** Prochaines pistes : fiabilisation continue (validation de présence par contenu),
+option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
 
 ---
 

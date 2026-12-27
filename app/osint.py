@@ -1309,6 +1309,38 @@ def company_intel(query: str) -> dict:
     return {"query": q, "count": data.get("total_results", len(companies)), "companies": companies}
 
 
+def flight_intel(query: str) -> dict:
+    """État live d'un aéronef via OpenSky Network (gratuit, sans clé) : position, altitude, vitesse.
+    Cible : code ICAO24 (6 hex, ex. 39de4b) ou indicatif d'appel / callsign (ex. AFR123)."""
+    q = query.strip()
+    if not q:
+        return {}
+    hexq = q.lower().replace(" ", "")
+    is_icao = len(hexq) == 6 and all(c in "0123456789abcdef" for c in hexq)
+    url = "https://opensky-network.org/api/states/all" + ("?icao24=" + hexq if is_icao else "")
+    try:
+        data, st = _http_json(url, timeout=25)
+    except Exception:
+        return {}
+    if st != 200 or not isinstance(data, dict):
+        return {}
+    want = q.upper().strip()
+    out = []
+    for s in (data.get("states") or []):
+        cs = (s[1] or "").strip()
+        if not is_icao and cs.upper() != want:
+            continue
+        lat, lon = s[6], s[5]
+        out.append({"icao24": s[0], "callsign": cs, "country": s[2], "lat": lat, "lon": lon,
+                    "baro_alt_m": s[7], "on_ground": s[8], "velocity_ms": s[9], "heading": s[10],
+                    "vertical_rate": s[11], "geo_alt_m": s[13], "squawk": s[14],
+                    "map_url": (f"https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=9/{lat}/{lon}"
+                                if lat is not None and lon is not None else "")})
+        if len(out) >= 10:
+            break
+    return {"query": q, "time": data.get("time"), "aircraft": out}
+
+
 async def person_report(target: str) -> dict:
     """Agrège nos sources publiques gratuites en une fiche unique pour une cible (email ou pseudo).
     Réutilise les mêmes fonctions que les cartes (fuites, GitHub, Gravatar, domaine, présence pseudo)."""

@@ -179,6 +179,16 @@ async def api_report(req: ReportReq) -> dict:
     return await osint.person_report(req.target.strip())
 
 
+class FlightReq(BaseModel):
+    query: str = Field(min_length=1, max_length=40)
+
+
+@app.post("/api/osint/flight")
+def api_flight(req: FlightReq) -> dict:
+    """État live d'un aéronef (OpenSky, gratuit) par ICAO24 ou callsign."""
+    return osint.flight_intel(req.query.strip())
+
+
 @app.post("/api/osint/email-domain")
 def api_email_domain(req: EmailReq) -> dict:
     """Délivrabilité & fournisseur mail du domaine d'un email (gratuit, DNS)."""

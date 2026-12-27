@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.24.0";
+const APP_VERSION = "0.25.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -22,7 +22,7 @@ const GROUPS = {
   ip: { color: "#a78bfa", label: "IP" }, breach: { color: "#ff4d5e", label: "Fuite" },
   vuln: { color: "#ff7a45", label: "CVE" }, gps: { color: "#ffd84a", label: "GPS" },
   bitcoin: { color: "#f7931a", label: "Bitcoin" }, eth: { color: "#627eea", label: "Ethereum" },
-  company: { color: "#8b949e", label: "Entreprise" },
+  company: { color: "#8b949e", label: "Entreprise" }, flight: { color: "#56d364", label: "Vol" },
 };
 const G = {
   nodes: null, edges: null, net: null,
@@ -58,7 +58,7 @@ const G = {
       case "username": run("p-username", runPersonLive); break;
       case "domain": case "host": run("d-val", runDomain); break;
       case "ip": run("i-val", runIp); break;
-      case "account": case "gps": case "bitcoin": case "eth": case "company": if (n.url) window.open(n.url, "_blank", "noopener"); break;
+      case "account": case "gps": case "bitcoin": case "eth": case "company": case "flight": if (n.url) window.open(n.url, "_blank", "noopener"); break;
     }
   },
 };
@@ -429,6 +429,26 @@ async function runCompany() {
   r.companies.slice(0, 15).forEach((c) => G.add("company", c.url || c.name, `🏢 ${c.name}`, c.url));
 }
 
+async function runFlight() {
+  const q = $("fl-val").value.trim();
+  const out = $("fl-out");
+  if (!q) { $("fl-val").focus(); return; }
+  setBusy(out, true, "Interrogation OpenSky…");
+  const r = await postJSON("/api/osint/flight", { query: q });
+  if (!r.aircraft || !r.aircraft.length) { out.innerHTML = `<div class="warn">Aucun aéronef trouvé (hors couverture, au sol sans position, ou service injoignable).</div>`; return; }
+  let h = `<div class="block"><h4>✈️ ${esc(r.query)} — ${r.aircraft.length} aéronef(s)</h4>`;
+  h += r.aircraft.map((a) => {
+    const alt = a.geo_alt_m ?? a.baro_alt_m;
+    const parts = [a.country, a.on_ground ? "au sol" : (alt != null ? Math.round(alt) + " m" : null),
+                   a.velocity_ms != null ? Math.round(a.velocity_ms * 3.6) + " km/h" : null,
+                   a.squawk ? "squawk " + a.squawk : null].filter(Boolean);
+    return `<div class="hostrow"><b>${esc(a.callsign || a.icao24)}</b> <span class="muted">${esc(parts.join(" · "))}</span>${a.map_url ? ` <a href="${esc(a.map_url)}" target="_blank" rel="noopener noreferrer">position</a>` : ""}</div>`;
+  }).join("");
+  h += `</div>`;
+  out.innerHTML = h;
+  r.aircraft.forEach((a) => G.add("flight", a.icao24, `✈️ ${a.callsign || a.icao24}`, a.map_url));
+}
+
 async function runReport() {
   const t = $("rep-val").value.trim();
   const out = $("rep-out");
@@ -563,6 +583,7 @@ window.addEventListener("DOMContentLoaded", () => {
   $("btc-go").onclick = runBitcoin; bindEnter("btc-val", runBitcoin);
   $("co-go").onclick = runCompany; bindEnter("co-val", runCompany);
   $("rep-go").onclick = runReport; bindEnter("rep-val", runReport);
+  $("fl-go").onclick = runFlight; bindEnter("fl-val", runFlight);
   $("eth-go").onclick = runEth; bindEnter("eth-val", runEth);
   $("ph-pick").onclick = () => $("ph-file").click();
   $("ph-file").onchange = (e) => { const f = e.target.files[0]; if (f) { $("ph-name").textContent = f.name; uploadMeta("/api/osint/photo", f, $("ph-out")); } };
