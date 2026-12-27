@@ -19,7 +19,7 @@ Extraite du module OSINT de RedOps pour être améliorée de façon autonome.
 - **Gravatar** — un email → son profil public et les **comptes liés** (réseaux sociaux) : d'excellents points de rebond.
 - **Mot de passe compromis ?** — HIBP Pwned Passwords en k-anonymat.
 - **Domaine** — sous-domaines (crt.sh + HackerTarget), résolution DNS, whois (RDAP).
-- **IP** — ports ouverts & CVE connues (Shodan InternetDB, gratuit), RDAP.
+- **IP** — géolocalisation (ip-api.com), ports ouverts & CVE connues (Shodan InternetDB), RDAP ; tout gratuit, sans clé.
 - **Photo** — EXIF, GPS, appareil, miniature cachée, données après fin d'image (stégano), pistes détective.
 - **Vidéo** — durée, appareil, date, GPS (nécessite `ffprobe`/ffmpeg).
 - **Surveillance d'exposition** — garde l'empreinte du dernier contrôle d'un email/domaine/IP et

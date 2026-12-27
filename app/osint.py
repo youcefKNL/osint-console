@@ -628,16 +628,37 @@ def _rdap(kind: str, value: str) -> dict:
         return {"error": str(e)}
 
 
+def _ip_geo(ip: str) -> dict:
+    """Géolocalisation IP via ip-api.com (gratuit, sans clé ; HTTP sur l'offre libre)."""
+    try:
+        data, status = _http_json(
+            "http://ip-api.com/json/" + urllib.parse.quote(ip)
+            + "?fields=status,country,regionName,city,zip,lat,lon,isp,org,as,timezone", timeout=8)
+    except Exception:
+        return {}
+    if status != 200 or not data or data.get("status") != "success":
+        return {}
+    lat, lon = data.get("lat"), data.get("lon")
+    g = {"country": data.get("country", ""), "region": data.get("regionName", ""),
+         "city": data.get("city", ""), "zip": data.get("zip", ""), "isp": data.get("isp", ""),
+         "org": data.get("org", ""), "as": data.get("as", ""), "timezone": data.get("timezone", ""),
+         "lat": lat, "lon": lon}
+    if lat is not None and lon is not None:
+        g["maps"] = f"https://www.google.com/maps?q={lat},{lon}"
+    return g
+
+
 def ip_intel(ip: str) -> dict:
-    """Tout sur une IP, en vrai, dans l'app : CVE connues (Shodan InternetDB) + RDAP."""
+    """Tout sur une IP, en vrai, dans l'app : géoloc + CVE connues (Shodan InternetDB) + RDAP."""
     sdb = _shodan_internetdb(ip)
     rdap = _rdap("ip", ip)
+    geo = _ip_geo(ip)
     exploitable = []
     if sdb.get("ports"):
         exploitable.append({"action": "nuclei-web", "arg": ip,
                             "label": f"Scanner les CVE sur {ip} (nuclei)"})
-    return {"checked": True, "ip": ip, "shodan": sdb, "rdap": rdap,
-            "sources": ["Shodan InternetDB", "RDAP"], "exploitable": exploitable}
+    return {"checked": True, "ip": ip, "shodan": sdb, "rdap": rdap, "geo": geo,
+            "sources": ["ip-api.com", "Shodan InternetDB", "RDAP"], "exploitable": exploitable}
 
 
 def _crtsh_subs(domain: str) -> list[str]:

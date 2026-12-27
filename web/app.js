@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.4.0";
+const APP_VERSION = "0.5.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -169,8 +169,12 @@ async function runIp() {
   if ((s.vulns || []).length) h += `<div class="alert">CVE connues : ${esc(s.vulns.join(", "))}</div>`;
   if ((s.hostnames || []).length) h += `<div class="kv">Hostnames : ${esc(s.hostnames.join(", "))}</div>`;
   if ((s.cpes || []).length) h += `<div class="kv muted">CPE : ${esc(s.cpes.join(", "))}</div>`;
+  const g = r.geo || {};
+  if (g.country) h += `<div class="kv">📍 ${esc([g.city, g.region, g.country].filter(Boolean).join(", "))}${g.maps ? ` — <a href="${esc(g.maps)}" target="_blank" rel="noopener noreferrer">carte</a>` : ""}</div>`;
+  if (g.org || g.isp) h += `<div class="kv muted">Opérateur : ${esc(g.org || g.isp)} ${esc(g.as || "")}</div>`;
   out.innerHTML = h + `</div>`;
   const ipId = G.add("ip", ip);
+  if (g.lat != null && g.maps) G.link(ipId, G.add("gps", `${g.lat},${g.lon}`, `📍 ${g.city || g.country || "localisation"}`, g.maps));
   (s.hostnames || []).forEach((h2) => G.link(ipId, G.add("host", h2)));
   (s.vulns || []).slice(0, 20).forEach((v) => G.link(ipId, G.add("vuln", v)));
 }
