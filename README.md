@@ -15,8 +15,12 @@ Extraite du module OSINT de RedOps pour être améliorée de façon autonome.
 - **Graphe d'enquête** — chaque trouvaille devient un nœud ; **clique un nœud pour rebondir** (relance le
   bon module) : email → fuites & comptes, domaine → sous-domaines → IP, pseudo → comptes, etc.
 - **Personne** — pseudo / email / nom / téléphone / domaine → liens & dorks prêts, + vérification de
-  présence **en direct** du pseudo sur ~50 plateformes, + enrichissement **GitHub** (clés SSH incluses), **GitLab**, **Hacker News**, **Dev.to** et **Keybase** (comptes vérifiés liés)
-  (bio, karma, liens GitHub/Twitter/site → rebonds).
+  présence **en direct** du pseudo sur ~50 plateformes, + enrichissement **GitHub** (clés SSH + **gists**),
+  **GitLab**, **Hacker News**, **Dev.to**, **Keybase** (comptes vérifiés), **Reddit**, **npm** (paquets +
+  **email mainteneur**) et **Mastodon** (champs vérifiés) — bio, karma, liens → rebonds.
+- **Fiche personne** — une cible (pseudo ou email) → **une fiche agrégée** réunissant fuites, GitHub,
+  Gravatar, domaine, présence pseudo et tous les comptes/emails trouvés, avec **export `.md`**. Les
+  cartes IP, Domaine, Entreprise et Vol s'exportent aussi en `.md`.
 - **Fuites d'un email** — XposedOrNot + LeakCheck (gratuits, sans clé) + HaveIBeenPwned (si clé), fusionnés ; signale les
   identifiants à changer d'urgence.
 - **Gravatar** — un email → son profil public et les **comptes liés** (réseaux sociaux) : d'excellents points de rebond.
@@ -111,7 +115,7 @@ publiques (pause polie entre chaque requête, aucun contournement de protection 
 
 ```bash
 python osint_run.py youcef@exemple.fr     # cible = email (fuites, GitHub, Gravatar, domaine, pseudos)
-python osint_run.py youcefKNL             # cible = pseudo (~50 plateformes, GitHub, HN, Dev.to)
+python osint_run.py youcefKNL             # cible = pseudo (~50 plateformes, GitHub+gists, GitLab, HN, Dev.to, Reddit, npm, Mastodon)
 python osint_run.py youcef@exemple.fr --delay 3   # pauses de 3 s entre les sources
 ```
 

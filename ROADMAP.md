@@ -166,6 +166,10 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
   une instance biscornue (`pseudo@instance`) via une regex `[a-z0-9.-]+` **avant** toute requête, au
   lieu de construire une URL vers un hôte arbitraire. Couvert par un test hors-ligne (10 tests).
 
+- ~~**README à jour (v0.50.0)**~~ — ✅ fait : la liste des fonctions reflète enfin les sources ajoutées
+  (Reddit, npm + email mainteneur, Mastodon, gists GitHub) et la **fiche personne agrégée** + les
+  **exports `.md`** (Personne, IP, Domaine, Entreprise, Vol). Exemple CLI mis à jour.
+
 ### Backlog sources gratuites (prochains crans de la boucle)
 - **PyPI (auteur)** — pseudo → paquets. ⚠️ pas d'API user→paquets sans clé (libraries.io exige une
   clé) ; piste : page profil HTML `pypi.org/user/<u>/` (parsing léger) ou laisser de côté.
