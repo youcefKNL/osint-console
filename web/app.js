@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.13.0";
+const APP_VERSION = "0.14.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -140,10 +140,12 @@ async function runPersonLive() {
 }
 
 /* ───────── Fuites email ───────── */
+let breachSeq = 0;
 async function runBreach() {
   const email = $("b-email").value.trim();
   const out = $("b-out");
   if (!email) { $("b-email").focus(); return; }
+  const myRun = ++breachSeq;  // ignore les ajouts async d'un clic précédent (anti-doublon)
   setBusy(out, true, "Interrogation des sources…");
   const r = await postJSON("/api/osint/breaches", { email });
   if (!r.checked) { out.innerHTML = `<div class="warn">${esc(r.error || "Aucune source joignable.")}</div>`; return; }
@@ -158,9 +160,41 @@ async function runBreach() {
   out.innerHTML = h + `</div>`;
   const eId = G.add("email", email);
   (r.breaches || []).slice(0, 40).forEach((b) => G.link(eId, G.add("breach", b.name)));
+  // Rebond : retrouver le vrai pseudo (GitHub via l'email + dérivé) puis vérifier partout en 1 clic.
+  const pivotTo = (p) => {
+    $("p-username").value = p;
+    G.link(eId, G.add("username", p));
+    $("p-username").scrollIntoView({ behavior: "smooth", block: "center" });
+    runPersonLive();
+  };
+  const bindChip = (a) => a.onclick = (ev) => { ev.preventDefault(); pivotTo(a.dataset.pseudo); };
+  const local = email.split("@")[0].replace(/\+.*$/, "").trim();
+  const cands = [...new Set([local, local.replace(/[._-]/g, "")])].filter((c) => c.length >= 3);
+  out.insertAdjacentHTML("afterbegin", `<div class="block"><h4>🔗 Rebond — retrouver le pseudo</h4>
+    <div class="muted">Clique un pseudo pour vérifier sa présence sur ~50 plateformes (+ GitHub, HN, Dev.to).</div>
+    <div class="chips" id="rebond-chips">${cands.map((c) => `<a class="chip" href="#" data-pseudo="${esc(c)}">🔎 ${esc(c)}</a>`).join("")}</div>
+    <div class="muted" id="rebond-gh">Recherche du compte GitHub lié à l'email…</div></div>`);
+  out.querySelectorAll("#rebond-chips a[data-pseudo]").forEach(bindChip);
+  try {
+    const gh = await postJSON("/api/osint/github-by-email", { email });
+    if (breachSeq === myRun) {
+      const note = document.getElementById("rebond-gh");
+      const box = document.getElementById("rebond-chips");
+      if (gh.login) {
+        if (box && !box.querySelector(`a[data-pseudo="${CSS.escape(gh.login)}"]`)) {
+          box.insertAdjacentHTML("afterbegin", `<a class="chip" href="#" data-pseudo="${esc(gh.login)}" style="border-color:#4aa3ff;color:#4aa3ff">🐙 ${esc(gh.login)} · via GitHub</a>`);
+          bindChip(box.querySelector("a[data-pseudo]"));
+        }
+        if (note) note.innerHTML = `✅ Compte GitHub trouvé via l'email : <b>${esc(gh.login)}</b> (${esc(gh.via)}) — clique-le pour chercher ce pseudo partout.`;
+        G.link(eId, G.add("account", gh.url, "GitHub:" + gh.login, gh.url));
+      } else if (note) {
+        note.textContent = "Aucun compte GitHub public lié à cet email (profil ni commits).";
+      }
+    }
+  } catch (e) {}
   try {
     const gv = await postJSON("/api/osint/gravatar", { email });
-    if (gv.exists) {
+    if (gv.exists && breachSeq === myRun) {
       const chips = linkChips([...(gv.accounts || []).map((a) => ({ label: a.site || a.username, url: a.url })), ...(gv.urls || [])]);
       out.insertAdjacentHTML("beforeend", `<div class="block"><h4>🧑 Gravatar — ${esc(gv.name || "profil public")}</h4>
         <div class="grav"><img class="grav-av" src="${esc(gv.avatar)}" alt=""/>
@@ -171,7 +205,7 @@ async function runBreach() {
   } catch (e) {}
   try {
     const ed = await postJSON("/api/osint/email-domain", { email });
-    if (ed.domain) {
+    if (ed.domain && breachSeq === myRun) {
       out.insertAdjacentHTML("beforeend", `<div class="block"><h4>✉️ Domaine de l'email — ${esc(ed.domain)}</h4>
         <div class="kv">${ed.deliverable ? "✅ adresse plausible (le domaine reçoit des mails)" : "⚠️ aucun MX — adresse probablement non délivrable"}${ed.provider ? ` · fournisseur : <b>${esc(ed.provider)}</b>` : ""}</div>
         ${(ed.mx || []).length ? `<div class="kv muted">MX : ${esc(ed.mx.join(", "))}</div>` : ""}
@@ -179,22 +213,6 @@ async function runBreach() {
       G.link(eId, G.add("domain", ed.domain));
     }
   } catch (e) {}
-  // Rebond : pseudo(s) probable(s) dérivé(s) de l'email -> vérification en direct en un clic.
-  const local = email.split("@")[0].replace(/\+.*$/, "").trim();
-  const cands = [...new Set([local, local.replace(/[._-]/g, "")])].filter((c) => c.length >= 3);
-  if (cands.length) {
-    out.insertAdjacentHTML("beforeend", `<div class="block"><h4>🔗 Rebond — pseudo probable</h4>
-      <div class="muted">Dérivé de l'email. Clique pour vérifier sa présence sur ~50 plateformes (+ GitHub, HN, Dev.to).</div>
-      <div class="chips">${cands.map((c) => `<a class="chip" href="#" data-pseudo="${esc(c)}">🔎 ${esc(c)}</a>`).join("")}</div></div>`);
-    out.querySelectorAll("a[data-pseudo]").forEach((a) => a.onclick = (ev) => {
-      ev.preventDefault();
-      const p = a.dataset.pseudo;
-      $("p-username").value = p;
-      G.link(eId, G.add("username", p));
-      $("p-username").scrollIntoView({ behavior: "smooth", block: "center" });
-      runPersonLive();
-    });
-  }
 }
 
 /* ───────── Mot de passe ───────── */

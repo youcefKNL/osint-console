@@ -140,6 +140,12 @@ async def api_breaches(req: EmailReq) -> dict:
     return await osint.email_breaches(req.email.strip())
 
 
+@app.post("/api/osint/github-by-email")
+def api_github_by_email(req: EmailReq) -> dict:
+    """Retrouve un compte GitHub à partir d'un email (profil public ou commits)."""
+    return osint.github_by_email(req.email.strip())
+
+
 @app.post("/api/osint/email-domain")
 def api_email_domain(req: EmailReq) -> dict:
     """Délivrabilité & fournisseur mail du domaine d'un email (gratuit, DNS)."""

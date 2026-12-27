@@ -616,6 +616,31 @@ def email_domain_intel(email: str) -> dict:
             "mx": mx, "spf": bool(dns.get("spf")), "dmarc": bool(dns.get("dmarc"))}
 
 
+def github_by_email(email: str) -> dict:
+    """Retrouve un compte GitHub depuis un email : email public du profil, sinon via les commits publics."""
+    q = urllib.parse.quote(email.strip())
+    # 1) commits : author-email est exact et prouve que l'email appartient au compte attribué.
+    try:
+        d, st = _http_json("https://api.github.com/search/commits?q=author-email:" + q + "&sort=author-date&per_page=1", timeout=8)
+        items = d.get("items") if isinstance(d, dict) else None
+        if st == 200 and items:
+            a = items[0].get("author") or {}
+            if a.get("login"):
+                return {"login": a["login"], "url": a.get("html_url") or ("https://github.com/" + a["login"]), "via": "commits publics"}
+    except Exception:
+        pass
+    # 2) repli : email rendu public sur un profil (moins fiable, usurpable).
+    try:
+        d, st = _http_json("https://api.github.com/search/users?q=" + q + "+in:email", timeout=8)
+        items = d.get("items") if isinstance(d, dict) else None
+        if st == 200 and items and items[0].get("login"):
+            u = items[0]
+            return {"login": u["login"], "url": u.get("html_url") or ("https://github.com/" + u["login"]), "via": "profil public"}
+    except Exception:
+        pass
+    return {}
+
+
 def gravatar_intel(email: str) -> dict:
     """Profil Gravatar public d'un email (gratuit, sans clé). Les comptes que la personne
     a liés à son Gravatar sont d'excellents points de rebond OSINT."""

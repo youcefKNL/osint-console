@@ -19,6 +19,8 @@ Extraite du module OSINT de RedOps pour être améliorée de façon autonome.
   identifiants à changer d'urgence.
 - **Gravatar** — un email → son profil public et les **comptes liés** (réseaux sociaux) : d'excellents points de rebond.
 - **Délivrabilité email** — le domaine a-t-il des MX (adresse plausible) et chez quel fournisseur (Google, Microsoft…).
+- **Rebond email → pseudo** — retrouve le compte **GitHub** lié à l'email (via les commits), propose le pseudo probable,
+  et teste ce pseudo en un clic sur ~50 plateformes.
 - **Mot de passe compromis ?** — HIBP Pwned Passwords en k-anonymat.
 - **Domaine** — sous-domaines (crt.sh + HackerTarget), **DNS complet** (MX/NS/SPF/DMARC + fournisseur mail), whois (RDAP), **archive web** (Wayback) et **scans publics** (urlscan.io).
 - **IP** — géolocalisation (ip-api.com), **domaines hébergés** (reverse IP), ports ouverts & CVE connues (Shodan InternetDB), RDAP ; tout gratuit, sans clé.
