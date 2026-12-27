@@ -56,6 +56,9 @@ async def run_pseudo(pseudo: str, delay: float) -> None:
     ex = osint.username_extras(pseudo)
     hn, dv = ex.get("hackernews") or {}, ex.get("devto") or {}
     gl, kb = ex.get("gitlab") or {}, ex.get("keybase") or {}
+    rd = ex.get("reddit") or {}
+    if rd.get("username"):
+        print(f"  Reddit : {rd['url']} — karma {rd.get('link_karma', 0) + rd.get('comment_karma', 0)}, inscrit {rd.get('created') or '?'}")
     if hn.get("id"):
         print(f"  Hacker News : {hn['url']} — karma {hn.get('karma', 0)}")
     if dv.get("name"):

@@ -125,6 +125,17 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
   enrichie et où obtenir chaque clé ; rappel que tout marche sans clé et que rien n'est versionné.
 - ~~**.gitignore durci**~~ — ✅ fait (v0.40.0) : ajout de `.env.*`, `*.pem`, `*.key` (défense en
   profondeur contre un commit accidentel de secrets). Variantes vérifiées via `git check-ignore`.
+- ~~**Source Reddit (pseudo)**~~ — ✅ fait (v0.41.0) : `reddit_intel` via `user/<pseudo>/about.json`
+  (gratuit, sans clé) — ancienneté, karma, email vérifié, bio ; nœud pivotable dans le graphe.
+  ⚠️ Gardé à la demande explicite de l'utilisateur **malgré la règle 3** : Reddit répond 403 aux
+  requêtes auto depuis une IP datacenter (CI, Codespace). Marche depuis une IP résidentielle (usage
+  local) ; se dégrade proprement en « rien » si bloqué, aucun plantage. **Aucun contournement.**
+
+### Backlog sources gratuites (prochains crans de la boucle)
+- **PyPI + npm (auteur)** — pseudo → paquets publiés (registres publics, sans clé, pas de mur anti-bot).
+- **Mastodon / fédiverse** — WebFinger `acct:user@instance` → profil, serveur (standard ouvert).
+- **GitHub Gists** — gists publics d'un login (API déjà utilisée pour GitHub).
+- **Autres registres d'entreprises** — au-delà de la France, selon besoin.
 
 ---
 

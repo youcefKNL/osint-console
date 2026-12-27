@@ -33,7 +33,7 @@ def test_ssh_fingerprint_invalide():
 def test_sources_sans_reseau_rendent_vide():
     # Entrée vide → dict vide, sans toucher au réseau.
     for fn in (osint.company_intel, osint.flight_intel, osint.keybase_intel,
-               osint.gitlab_intel, osint.github_by_email, osint.email_domain_intel):
+               osint.gitlab_intel, osint.reddit_intel, osint.github_by_email, osint.email_domain_intel):
         assert fn("") == {}, fn.__name__
 
 

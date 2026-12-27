@@ -586,6 +586,29 @@ def _hn_user(u: str) -> dict:
             "url": "https://news.ycombinator.com/user?id=" + urllib.parse.quote(u)}
 
 
+def reddit_intel(username: str) -> dict:
+    """Profil Reddit public via user/about.json (gratuit, sans clé) : ancienneté, karma, vérifié, bio."""
+    u = username.strip()
+    if not u:
+        return {}
+    try:
+        data, st = _http_json("https://www.reddit.com/user/" + urllib.parse.quote(u) + "/about.json", timeout=8)
+    except Exception:
+        return {}
+    d = (data or {}).get("data") if isinstance(data, dict) else None
+    if st != 200 or not isinstance(d, dict) or not d.get("name"):
+        return {}
+    c = d.get("created_utc")
+    sub = d.get("subreddit") or {}
+    return {"username": d.get("name"),
+            "url": "https://www.reddit.com/user/" + d.get("name"),
+            "created": datetime.datetime.utcfromtimestamp(c).strftime("%Y-%m-%d") if c else "",
+            "link_karma": d.get("link_karma", 0), "comment_karma": d.get("comment_karma", 0),
+            "verified": bool(d.get("verified")),
+            "bio": (sub.get("public_description") or "").strip()[:200],
+            "suspended": bool(d.get("is_suspended"))}
+
+
 def keybase_intel(username: str) -> dict:
     """Comptes vérifiés liés à un pseudo via Keybase (gratuit, sans clé) : preuves cryptographiques
     (Twitter, GitHub, Reddit, Hacker News, sites web…)."""
@@ -631,7 +654,8 @@ def gitlab_intel(username: str) -> dict:
 def username_extras(username: str) -> dict:
     """Profils riches liés à un pseudo : Hacker News, Dev.to, Keybase, GitLab — gratuit, sans clé."""
     return {"hackernews": _hn_user(username), "devto": _devto_user(username),
-            "keybase": keybase_intel(username), "gitlab": gitlab_intel(username)}
+            "keybase": keybase_intel(username), "gitlab": gitlab_intel(username),
+            "reddit": reddit_intel(username)}
 
 
 def eth_intel(addr: str) -> dict:

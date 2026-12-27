@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.40.0";
+const APP_VERSION = "0.41.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -144,6 +144,15 @@ async function runPersonLive() {
         ${hn.about ? `<div class="muted">${esc(hn.about)}</div>` : ""}
         <div class="chips"><a class="chip" href="${esc(hn.url)}" target="_blank" rel="noopener noreferrer">Profil</a></div></div>`);
       G.link(uId, G.add("account", hn.url, "HN:" + hn.id, hn.url));
+    }
+    if (ex.reddit && ex.reddit.username) {
+      const rd = ex.reddit;
+      const karma = ((rd.link_karma || 0) + (rd.comment_karma || 0)).toLocaleString("fr");
+      blocks.push(`<div class="block"><h4>👽 Reddit — ${esc(rd.username)}${rd.suspended ? " <span class=\"muted\">(suspendu)</span>" : ""}</h4>
+        <div class="kv">Karma : <b>${karma}</b> · inscrit ${esc(rd.created || "?")}${rd.verified ? " · email vérifié" : ""}</div>
+        ${rd.bio ? `<div class="muted">${esc(rd.bio)}</div>` : ""}
+        <div class="chips"><a class="chip" href="${esc(rd.url)}" target="_blank" rel="noopener noreferrer">Profil</a></div></div>`);
+      G.link(uId, G.add("account", rd.url, "Reddit:" + rd.username, rd.url));
     }
     if (ex.keybase && (ex.keybase.proofs || []).length) {
       const kb = ex.keybase;
