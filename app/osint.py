@@ -16,6 +16,7 @@ n'est JAMAIS transmis (seul un préfixe de hash SHA-1 l'est — modèle k-anonym
 from __future__ import annotations
 
 import asyncio
+import base64
 import datetime
 import hashlib
 import io
@@ -999,6 +1000,36 @@ def shodan_host(ip: str) -> dict:
             "tags": data.get("tags") or [], "services": services}
 
 
+def censys_host(ip: str) -> dict:
+    """Détails d'une IP via Censys Search v2 (API ID + secret). {} si pas d'identifiants ou rien.
+    Complément de Shodan. Modèle HIBP : identifiants dans Réglages, locaux, jamais versionnés ni renvoyés."""
+    from . import db
+    cid = db.get_setting("censys_api_id", "").strip()
+    secret = db.get_setting("censys_api_secret", "").strip()
+    if not cid or not secret:
+        return {}
+    token = base64.b64encode(f"{cid}:{secret}".encode()).decode()
+    url = "https://search.censys.io/api/v2/hosts/" + urllib.parse.quote(ip)
+    try:
+        req = urllib.request.Request(url, headers={**UA, "Authorization": "Basic " + token, "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=12) as r:
+            res = ((json.load(r) or {}).get("result")) or {}
+    except Exception:
+        return {}
+    if not res:
+        return {}
+    asn = res.get("autonomous_system") or {}
+    loc = res.get("location") or {}
+    services = [{"port": s.get("port"), "name": s.get("service_name", ""), "transport": s.get("transport_protocol", "")}
+                for s in (res.get("services") or [])[:20]]
+    names = (res.get("dns") or {}).get("names") or []
+    return {"asn": asn.get("asn"), "as_name": asn.get("name", ""),
+            "country": loc.get("country", ""), "city": loc.get("city", ""),
+            "os": (res.get("operating_system") or {}).get("product", ""),
+            "names": names[:20], "services": services,
+            "last_updated": (res.get("last_updated_at") or "")[:10]}
+
+
 def ip_intel(ip: str) -> dict:
     """Tout sur une IP, en vrai, dans l'app : géoloc + domaines hébergés + CVE connues (Shodan) + RDAP."""
     sdb = _shodan_internetdb(ip)
@@ -1007,6 +1038,7 @@ def ip_intel(ip: str) -> dict:
     reverse = _reverse_ip(ip)
     abuse = abuseipdb_intel(ip)
     shodan_full = shodan_host(ip)
+    censys = censys_host(ip)
     exploitable = []
     if sdb.get("ports"):
         exploitable.append({"action": "nuclei-web", "arg": ip,
@@ -1018,8 +1050,10 @@ def ip_intel(ip: str) -> dict:
         sources.append("AbuseIPDB")
     if shodan_full:
         sources.append("Shodan (clé)")
+    if censys:
+        sources.append("Censys")
     return {"checked": True, "ip": ip, "shodan": sdb, "rdap": rdap, "geo": geo,
-            "reverse": reverse, "abuse": abuse, "shodan_full": shodan_full,
+            "reverse": reverse, "abuse": abuse, "shodan_full": shodan_full, "censys": censys,
             "sources": sources, "exploitable": exploitable}
 
 

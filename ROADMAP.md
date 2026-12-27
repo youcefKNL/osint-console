@@ -36,7 +36,7 @@ Taxonomie issue de la recherche initiale (osintguide, SpiderFoot, cartes OSINT).
 | **Cryptomonnaie** | ✅ | Bitcoin (blockchain.info) + Ethereum/ENS (Blockscout) ; autres chaînes plus tard |
 | **Documents / métadonnées** | ✅ | Images, vidéo, **PDF + Office** (auteur, logiciel, société, dates) |
 | **Fuites / dark web** | ✅ | Fuites (3 sources) + liens de recherche dark web/pastes (Ahmia, Intelligence X…) |
-| **Threat intelligence** | 🟡 | CVE (Shodan) ; **réputation IP (AbuseIPDB)** et **domaine (VirusTotal)**, option ; Censys/fichier non |
+| **Threat intelligence** | ✅ | CVE (Shodan) ; réputation IP (AbuseIPDB) & domaine (VirusTotal) ; Shodan complet & Censys (clé) |
 | **Entreprises / registres** | ❌ | RDAP whois seulement ; pas de registre société |
 | **Transport (vols, navires)** | ❌ | Non (niche) |
 | **Surveillance** | ✅ | Veille email/domaine/IP avec détection de nouveauté |
@@ -68,7 +68,11 @@ Puissantes mais nécessitent une inscription. À brancher derrière une clé sai
   et résolutions passives : itérations suivantes.
 - ~~**AbuseIPDB**~~ — ✅ fait (v0.16.0) : score d'abus (0-100), signalements, ISP/usage/domaine
   dans la carte IP ; clé optionnelle (Réglages, locale, modèle HIBP). Le domaine devient un nœud.
-- **Censys** — vue hôtes/certificats complémentaire de Shodan.
+- ~~**Censys**~~ — ✅ fait (v0.21.0) : AS, géo, OS, services et noms DNS via Censys Search v2
+  (API ID + secret) dans la carte IP ; identifiants optionnels, locaux.
+
+**P2 terminé.** Prochaines priorités : la **fiabilisation** (durcir les faux positifs de présence
+pseudo, voir Dette) et le **P3** ci-dessous.
 - ~~**Hunter.io**~~ — ✅ fait (v0.18.0) : emails publics d'un domaine + format d'adresse, dans la
   carte Domaine ; chaque email devient un nœud pivotable (→ fuites, Gravatar). Clé optionnelle.
 - ~~**EmailRep**~~ — ✅ fait (v0.19.0) : réputation d'un email (suspect, blacklisté, identifiants

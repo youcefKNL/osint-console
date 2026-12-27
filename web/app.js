@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.20.0";
+const APP_VERSION = "0.21.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -337,6 +337,14 @@ async function runIp() {
     if ((sf.services || []).length) h += `<div class="kv muted">Services : ${esc(sf.services.map((x) => `${x.port}/${x.transport} ${x.product} ${x.version}`.trim()).join(" · "))}</div>`;
     h += `</div>`;
   }
+  const cs = r.censys;
+  if (cs) {
+    h += `<div class="block"><h4>🌐 Censys</h4>`;
+    h += `<div class="kv">${esc([cs.as_name && `${cs.as_name} (AS${cs.asn})`, [cs.city, cs.country].filter(Boolean).join(", ")].filter(Boolean).join(" · ") || "—")}${cs.os ? ` · OS : ${esc(cs.os)}` : ""}${cs.last_updated ? ` · MAJ ${esc(cs.last_updated)}` : ""}</div>`;
+    if ((cs.names || []).length) h += `<div class="kv muted">Noms : ${esc(cs.names.join(", "))}</div>`;
+    if ((cs.services || []).length) h += `<div class="kv muted">Services : ${esc(cs.services.map((x) => `${x.port}/${x.transport} ${x.name}`.trim()).join(" · "))}</div>`;
+    h += `</div>`;
+  }
   out.innerHTML = h + `</div>`;
   const ipId = G.add("ip", ip);
   if (g.lat != null && g.maps) G.link(ipId, G.add("gps", `${g.lat},${g.lon}`, `📍 ${g.city || g.country || "localisation"}`, g.maps));
@@ -348,6 +356,7 @@ async function runIp() {
     (sf.domains || []).slice(0, 20).forEach((d) => G.link(ipId, G.add("domain", d)));
     (sf.vulns || []).slice(0, 20).forEach((v) => G.link(ipId, G.add("vuln", v)));
   }
+  if (cs) (cs.names || []).slice(0, 20).forEach((n) => G.link(ipId, G.add("host", n)));
 }
 
 /* ───────── Photo / Vidéo ───────── */
@@ -490,8 +499,11 @@ async function saveKeys() {
     hunter_api_key: $("hunter-key").value.trim(),
     emailrep_api_key: $("emailrep-key").value.trim(),
     shodan_api_key: $("shodan-key").value.trim(),
+    censys_api_id: $("censys-id").value.trim(),
+    censys_api_secret: $("censys-secret").value.trim(),
   });
-  $("hibp-key").value = ""; $("abuseipdb-key").value = ""; $("vt-key").value = ""; $("hunter-key").value = ""; $("emailrep-key").value = ""; $("shodan-key").value = ""; $("settings").hidden = true; loadSettings();
+  ["hibp-key", "abuseipdb-key", "vt-key", "hunter-key", "emailrep-key", "shodan-key", "censys-id", "censys-secret"].forEach((id) => $(id).value = "");
+  $("settings").hidden = true; loadSettings();
 }
 
 /* ───────── init ───────── */
@@ -517,7 +529,7 @@ window.addEventListener("DOMContentLoaded", () => {
   $("watch-add-btn").onclick = watchAdd; bindEnter("watch-value", watchAdd);
   $("watch-checkall").onclick = watchCheckAll;
   $("settings-btn").onclick = () => { $("settings").hidden = !$("settings").hidden; };
-  $("hibp-save").onclick = saveKeys; $("abuseipdb-save").onclick = saveKeys; $("vt-save").onclick = saveKeys; $("hunter-save").onclick = saveKeys; $("emailrep-save").onclick = saveKeys; $("shodan-save").onclick = saveKeys;
+  $("hibp-save").onclick = saveKeys; $("abuseipdb-save").onclick = saveKeys; $("vt-save").onclick = saveKeys; $("hunter-save").onclick = saveKeys; $("emailrep-save").onclick = saveKeys; $("shodan-save").onclick = saveKeys; $("censys-save").onclick = saveKeys;
   loadWatch(); loadSettings();
   fetch("/api/health").then((r) => r.json()).then((h) => { $("ffprobe-state").textContent = h.ffprobe ? "ffprobe ✓ (vidéo active)" : "ffprobe absent (vidéo désactivée)"; }).catch(() => {});
 });
