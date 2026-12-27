@@ -165,16 +165,25 @@ def person_sources(username: str = "", email: str = "", name: str = "",
 
 # Pseudo improbable : s'il est « présent » sur un site, c'est que le site répond 200 à n'importe quoi.
 _CONTROL_USER = "zzqx9q7wkz0null404zz"
+# Codes « on ne peut pas conclure » : rate-limit / erreur serveur → ni présent ni absent.
+_UNSURE_CODES = {429, 500, 502, 503, 504}
+
+
+def _status_to_exists(code: int):
+    """Mappe un code HTTP → True (présent) / False (absent) / None (indécidable)."""
+    if code in _UNSURE_CODES:
+        return None
+    return code in _EXISTS_OK
 
 
 def _http_exists(url: str):
-    """True si la page existe (200), False si absente, None si injoignable."""
+    """True si la page existe (200), False si absente, None si injoignable/indécidable."""
     try:
         req = urllib.request.Request(url, headers=UA, method="GET")
         with urllib.request.urlopen(req, timeout=7) as r:
-            return r.status in _EXISTS_OK
+            return _status_to_exists(r.status)
     except urllib.error.HTTPError as e:
-        return e.code in _EXISTS_OK
+        return _status_to_exists(e.code)
     except Exception:
         return None
 

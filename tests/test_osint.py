@@ -64,6 +64,14 @@ def test_ssh_fingerprint_stable_et_distinct():
     assert osint._ssh_fingerprint(k1) != osint._ssh_fingerprint(k2)  # distinctif
 
 
+def test_status_to_exists():
+    assert osint._status_to_exists(200) is True      # présent
+    assert osint._status_to_exists(404) is False     # absent
+    assert osint._status_to_exists(429) is None      # rate-limit → indécidable
+    for code in (500, 502, 503, 504):
+        assert osint._status_to_exists(code) is None, code
+
+
 def test_phone_hors_ligne():
     r = osint.phone_intel("+33612345678")
     assert r.get("valid") is True

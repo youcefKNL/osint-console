@@ -115,6 +115,9 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
 - ~~**Intégration continue**~~ — ✅ fait (v0.35.0) : workflow GitHub Actions (`.github/workflows/ci.yml`)
   qui installe les dépendances, compile et lance les tests hors-ligne à chaque push/PR. Badge au README.
   CI vérifiée verte (run #1 succès). Tests étendus à 8 (dorks, person_sources, empreinte stable) en v0.36.0.
+- ~~**Présence : rate-limit ≠ absent**~~ — ✅ fait (v0.37.0) : un site qui répond 429 ou 5xx est
+  désormais « non vérifiable » (avant : compté « absent », faux négatif). Logique `_status_to_exists`
+  extraite et testée (9 tests).
 
 ---
 
