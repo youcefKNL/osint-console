@@ -57,8 +57,12 @@ async def run_pseudo(pseudo: str, delay: float) -> None:
     hn, dv = ex.get("hackernews") or {}, ex.get("devto") or {}
     gl, kb = ex.get("gitlab") or {}, ex.get("keybase") or {}
     rd = ex.get("reddit") or {}
+    np = ex.get("npm") or {}
     if rd.get("username"):
         print(f"  Reddit : {rd['url']} — karma {rd.get('link_karma', 0) + rd.get('comment_karma', 0)}, inscrit {rd.get('created') or '?'}")
+    if np.get("packages"):
+        noms = ", ".join(p["name"] for p in np["packages"][:8])
+        print(f"  npm : {np['url']} — {np.get('count', 0)} paquet(s){' · ✉ ' + np['email'] if np.get('email') else ''} — {noms}")
     if hn.get("id"):
         print(f"  Hacker News : {hn['url']} — karma {hn.get('karma', 0)}")
     if dv.get("name"):

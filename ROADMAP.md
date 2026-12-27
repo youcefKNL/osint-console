@@ -131,8 +131,14 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
   requêtes auto depuis une IP datacenter (CI, Codespace). Marche depuis une IP résidentielle (usage
   local) ; se dégrade proprement en « rien » si bloqué, aucun plantage. **Aucun contournement.**
 
+- ~~**Source npm (auteur)**~~ — ✅ fait (v0.42.0) : `npm_packages` via le registre public
+  (`/-/v1/search?text=maintainer:`), sans clé, vérifié en live. Liste des paquets + **email
+  mainteneur** (pivot email dans le graphe). Filtrage précis par le champ `maintainers`.
+
 ### Backlog sources gratuites (prochains crans de la boucle)
-- **PyPI + npm (auteur)** — pseudo → paquets publiés (registres publics, sans clé, pas de mur anti-bot).
+- **PyPI (auteur)** — pseudo → paquets. ⚠️ pas d'API user→paquets sans clé (libraries.io exige une
+  clé) ; piste : page profil HTML `pypi.org/user/<u>/` (parsing léger) ou laisser de côté.
+- **Mastodon / fédiverse** — WebFinger `acct:user@instance` → profil, serveur (standard ouvert).
 - **Mastodon / fédiverse** — WebFinger `acct:user@instance` → profil, serveur (standard ouvert).
 - **GitHub Gists** — gists publics d'un login (API déjà utilisée pour GitHub).
 - **Autres registres d'entreprises** — au-delà de la France, selon besoin.

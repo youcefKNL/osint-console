@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.41.0";
+const APP_VERSION = "0.42.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -169,6 +169,15 @@ async function runPersonLive() {
       blocks.push(`<div class="block"><h4>🦊 GitLab — ${esc(gl.username)}</h4>
         <div>${facts}<div class="chips"><a class="chip" href="${esc(gl.url)}" target="_blank" rel="noopener noreferrer">Profil</a></div></div></div>`);
       G.link(uId, G.add("account", gl.url, "GitLab:" + gl.username, gl.url));
+    }
+    if (ex.npm && (ex.npm.packages || []).length) {
+      const np = ex.npm;
+      const list = np.packages.map((p) => `<a class="chip" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" title="${esc(p.description || "")}">${esc(p.name)}</a>`).join("");
+      blocks.push(`<div class="block"><h4>📦 npm — ${esc(np.username)} <span class="muted">(${np.count} paquet(s))</span></h4>
+        ${np.email ? `<div class="kv">✉️ Mainteneur : <b>${esc(np.email)}</b></div>` : ""}
+        <div class="chips"><a class="chip" href="${esc(np.url)}" target="_blank" rel="noopener noreferrer">Profil npm</a>${list}</div></div>`);
+      const npId = G.add("account", np.url, "npm:" + np.username, np.url); G.link(uId, npId);
+      if (np.email) G.link(npId, G.add("email", np.email, "✉️ " + np.email, ""));
     }
     if (blocks.length) out.insertAdjacentHTML("beforeend", blocks.join(""));
   } catch (e) {}

@@ -586,6 +586,36 @@ def _hn_user(u: str) -> dict:
             "url": "https://news.ycombinator.com/user?id=" + urllib.parse.quote(u)}
 
 
+def npm_packages(username: str, limit: int = 10) -> dict:
+    """Paquets npm publiés par un mainteneur (registre public, sans clé). Filtre précis via le
+    champ maintainers (le search npm est flou). Remonte aussi l'email mainteneur si présent (pivot)."""
+    u = username.strip()
+    if not u:
+        return {}
+    try:
+        data, st = _http_json("https://registry.npmjs.org/-/v1/search?size=" + str(limit)
+                              + "&text=" + urllib.parse.quote("maintainer:" + u), timeout=10)
+    except Exception:
+        return {}
+    objs = (data or {}).get("objects") if isinstance(data, dict) else None
+    if st != 200 or not objs:
+        return {}
+    pkgs, email = [], ""
+    for o in objs:
+        p = o.get("package") or {}
+        maints = p.get("maintainers") or []
+        if u not in [m.get("username") for m in maints]:
+            continue
+        email = email or next((m.get("email") for m in maints if m.get("username") == u and m.get("email")), "")
+        pkgs.append({"name": p.get("name"), "version": p.get("version"),
+                     "description": (p.get("description") or "")[:120],
+                     "url": (p.get("links") or {}).get("npm") or ("https://www.npmjs.com/package/" + (p.get("name") or ""))})
+    if not pkgs:
+        return {}
+    return {"username": u, "count": (data or {}).get("total", len(pkgs)), "email": email,
+            "url": "https://www.npmjs.com/~" + urllib.parse.quote(u), "packages": pkgs}
+
+
 def reddit_intel(username: str) -> dict:
     """Profil Reddit public via user/about.json (gratuit, sans clé) : ancienneté, karma, vérifié, bio."""
     u = username.strip()
@@ -655,7 +685,7 @@ def username_extras(username: str) -> dict:
     """Profils riches liés à un pseudo : Hacker News, Dev.to, Keybase, GitLab — gratuit, sans clé."""
     return {"hackernews": _hn_user(username), "devto": _devto_user(username),
             "keybase": keybase_intel(username), "gitlab": gitlab_intel(username),
-            "reddit": reddit_intel(username)}
+            "reddit": reddit_intel(username), "npm": npm_packages(username)}
 
 
 def eth_intel(addr: str) -> dict:
