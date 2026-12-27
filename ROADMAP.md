@@ -34,7 +34,7 @@ Taxonomie issue de la recherche initiale (osintguide, SpiderFoot, cartes OSINT).
 | **Archives** | ✅ | Wayback (1re/dernière capture) |
 | **Code / dépôts** | ✅ | GitHub (profil, blog, email éventuel) |
 | **Cryptomonnaie** | 🟡 | Bitcoin (blockchain.info) ; pas encore Ethereum / autres chaînes |
-| **Documents / métadonnées** | 🟡 | Images/vidéo oui ; PDF / Office pas encore |
+| **Documents / métadonnées** | ✅ | Images, vidéo, **PDF + Office** (auteur, logiciel, société, dates) |
 | **Fuites / dark web** | 🟡 | Fuites oui ; recherche dark web (.onion) non |
 | **Threat intelligence** | 🟡 | CVE via Shodan ; réputation IP/domaine/fichier (VT, AbuseIPDB) non |
 | **Entreprises / registres** | ❌ | RDAP whois seulement ; pas de registre société |
@@ -47,8 +47,7 @@ Taxonomie issue de la recherche initiale (osintguide, SpiderFoot, cartes OSINT).
 
 ### P1 — Gratuit, sans clé, à forte valeur
 
-- **Métadonnées PDF / Office** — mêmes pistes que la photo (auteur, logiciel, dates, GPS parfois).
-  Réutilise le patron `photo_meta` + une lib de lecture. Nœud : fichier → auteur/outil.
+- ~~**Métadonnées PDF / Office**~~ — ✅ fait (v0.9.0) : carte Document, Office en stdlib, PDF via pypdf.
 - **Email → délivrabilité & fournisseur** — réutiliser `_dns_records` sur le domaine de l'email
   (MX présents = adresse plausible, + fournisseur mail). Quasi gratuit, déjà codé côté domaine.
 - **Ethereum / chaînes EVM** — solde + nb de transactions via une API publique sans clé
