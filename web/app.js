@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.17.0";
+const APP_VERSION = "0.18.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -277,8 +277,16 @@ async function runDomain() {
     h += `<div class="${cls}">🛡️ VirusTotal : <b>${vt.malicious}</b> malveillant · ${vt.suspicious} suspect · ${vt.harmless} inoffensif · réputation ${vt.reputation} — <a href="${esc(vt.url)}" target="_blank" rel="noopener noreferrer">détails</a></div>`;
     if ((vt.categories || []).length) h += `<div class="kv muted">Catégories : ${esc(vt.categories.join(", "))}</div>`;
   }
+  const hu = r.hunter;
+  if (hu && ((hu.emails || []).length || hu.pattern)) {
+    h += `<div class="block"><h4>📧 Emails du domaine (Hunter.io) — ${(hu.emails || []).length}</h4>`;
+    if (hu.pattern) h += `<div class="kv muted">Format : <b>${esc(hu.pattern)}</b>${hu.organization ? ` · ${esc(hu.organization)}` : ""}</div>`;
+    h += (hu.emails || []).map((e) => `<div class="hostrow"><b>${esc(e.value)}</b> <span class="muted">${esc([e.name, e.position].filter(Boolean).join(" · "))}${e.confidence ? ` · ${e.confidence}%` : ""}</span></div>`).join("");
+    h += `<div class="muted">Clique un nœud email du graphe pour rebondir (fuites, Gravatar…).</div></div>`;
+  }
   out.innerHTML = h + `</div>`;
   const dId = G.add("domain", r.domain);
+  if (hu) (hu.emails || []).slice(0, 25).forEach((e) => G.link(dId, G.add("email", e.value)));
   (r.hosts || []).slice(0, 60).forEach((x) => { const hId = G.add("host", x.host); G.link(dId, hId); (x.ips || []).forEach((ip) => G.link(hId, G.add("ip", ip))); });
   (us.ips || []).slice(0, 20).forEach((ip) => G.link(dId, G.add("ip", ip)));
   (dns.mx || []).forEach((m) => G.link(dId, G.add("host", m)));
@@ -454,8 +462,9 @@ async function saveKeys() {
     hibp_api_key: $("hibp-key").value.trim(),
     abuseipdb_api_key: $("abuseipdb-key").value.trim(),
     vt_api_key: $("vt-key").value.trim(),
+    hunter_api_key: $("hunter-key").value.trim(),
   });
-  $("hibp-key").value = ""; $("abuseipdb-key").value = ""; $("vt-key").value = ""; $("settings").hidden = true; loadSettings();
+  $("hibp-key").value = ""; $("abuseipdb-key").value = ""; $("vt-key").value = ""; $("hunter-key").value = ""; $("settings").hidden = true; loadSettings();
 }
 
 /* ───────── init ───────── */
@@ -481,7 +490,7 @@ window.addEventListener("DOMContentLoaded", () => {
   $("watch-add-btn").onclick = watchAdd; bindEnter("watch-value", watchAdd);
   $("watch-checkall").onclick = watchCheckAll;
   $("settings-btn").onclick = () => { $("settings").hidden = !$("settings").hidden; };
-  $("hibp-save").onclick = saveKeys; $("abuseipdb-save").onclick = saveKeys; $("vt-save").onclick = saveKeys;
+  $("hibp-save").onclick = saveKeys; $("abuseipdb-save").onclick = saveKeys; $("vt-save").onclick = saveKeys; $("hunter-save").onclick = saveKeys;
   loadWatch(); loadSettings();
   fetch("/api/health").then((r) => r.json()).then((h) => { $("ffprobe-state").textContent = h.ffprobe ? "ffprobe ✓ (vidéo active)" : "ffprobe absent (vidéo désactivée)"; }).catch(() => {});
 });

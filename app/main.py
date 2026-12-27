@@ -86,6 +86,7 @@ class SettingsReq(BaseModel):
     hibp_api_key: str = Field(default="", max_length=256)
     abuseipdb_api_key: str = Field(default="", max_length=256)
     vt_api_key: str = Field(default="", max_length=256)
+    hunter_api_key: str = Field(default="", max_length=256)
 
 
 # ───────────────────────── OSINT ─────────────────────────
@@ -231,7 +232,8 @@ def api_get_settings() -> dict:
     """État des réglages — ne renvoie JAMAIS les clés en clair."""
     return {"hibp_configured": bool(db.get_setting("hibp_api_key", "")),
             "abuseipdb_configured": bool(db.get_setting("abuseipdb_api_key", "")),
-            "vt_configured": bool(db.get_setting("vt_api_key", ""))}
+            "vt_configured": bool(db.get_setting("vt_api_key", "")),
+            "hunter_configured": bool(db.get_setting("hunter_api_key", ""))}
 
 
 @app.post("/api/settings")
@@ -244,10 +246,13 @@ def api_set_settings(req: SettingsReq) -> dict:
         db.set_setting("abuseipdb_api_key", req.abuseipdb_api_key.strip())
     if req.vt_api_key.strip():
         db.set_setting("vt_api_key", req.vt_api_key.strip())
+    if req.hunter_api_key.strip():
+        db.set_setting("hunter_api_key", req.hunter_api_key.strip())
     return {"ok": True,
             "hibp_configured": bool(db.get_setting("hibp_api_key", "")),
             "abuseipdb_configured": bool(db.get_setting("abuseipdb_api_key", "")),
-            "vt_configured": bool(db.get_setting("vt_api_key", ""))}
+            "vt_configured": bool(db.get_setting("vt_api_key", "")),
+            "hunter_configured": bool(db.get_setting("hunter_api_key", ""))}
 
 
 @app.get("/api/kb")

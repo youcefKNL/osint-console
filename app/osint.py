@@ -1090,6 +1090,31 @@ def virustotal_domain(domain: str) -> dict:
             "url": "https://www.virustotal.com/gui/domain/" + urllib.parse.quote(domain)}
 
 
+def hunter_domain(domain: str) -> dict:
+    """Emails publics d'un domaine via Hunter.io (clé gratuite, 25 recherches/mois). {} sinon.
+    Modèle HIBP : clé saisie dans Réglages, stockée en local, jamais versionnée ni renvoyée."""
+    from . import db
+    key = db.get_setting("hunter_api_key", "").strip()
+    if not key:
+        return {}
+    url = ("https://api.hunter.io/v2/domain-search?limit=20&domain="
+           + urllib.parse.quote(domain) + "&api_key=" + urllib.parse.quote(key))
+    try:
+        data, st = _http_json(url, timeout=10)
+    except Exception:
+        return {}
+    d = (data or {}).get("data") if isinstance(data, dict) else None
+    if st != 200 or not isinstance(d, dict):
+        return {}
+    emails = [{"value": e.get("value"),
+               "name": " ".join(x for x in [e.get("first_name"), e.get("last_name")] if x),
+               "position": e.get("position") or "", "confidence": e.get("confidence", 0)}
+              for e in (d.get("emails") or []) if e.get("value")]
+    if not emails and not d.get("pattern"):
+        return {}
+    return {"emails": emails, "pattern": d.get("pattern") or "", "organization": d.get("organization") or ""}
+
+
 async def domain_intel(domain: str) -> dict:
     """Reconnaissance de domaine, en vrai, dans l'app : sous-domaines (crt.sh +
     HackerTarget), résolution DNS, whois (RDAP), archive web & scans publics.
@@ -1112,12 +1137,13 @@ async def domain_intel(domain: str) -> dict:
     hosts = [{"host": h, "ips": ips} for h, ips in resolved if ips]
     all_ips = sorted({ip for _, ips in resolved for ip in ips})
 
-    rdap, wb, us, dns, vt = await asyncio.gather(
+    rdap, wb, us, dns, vt, hunter = await asyncio.gather(
         asyncio.to_thread(_rdap, "domain", domain),
         asyncio.to_thread(_wayback, domain),
         asyncio.to_thread(_urlscan, domain),
         asyncio.to_thread(_dns_records, domain),
         asyncio.to_thread(virustotal_domain, domain),
+        asyncio.to_thread(hunter_domain, domain),
     )
 
     exploitable = [{"action": "subfinder", "arg": domain, "label": f"Énumération passive subfinder sur {domain}"}]
@@ -1133,10 +1159,11 @@ async def domain_intel(domain: str) -> dict:
     if us: sources.append("urlscan.io")
     if dns: sources.append("DNS (DoH)")
     if vt: sources.append("VirusTotal")
+    if hunter: sources.append("Hunter.io")
 
     return {"checked": True, "domain": domain, "sub_count": len(subs),
             "resolved_count": len(hosts), "hosts": hosts, "ips": all_ips,
-            "rdap": rdap, "wayback": wb, "urlscan": us, "dns": dns, "vt": vt,
+            "rdap": rdap, "wayback": wb, "urlscan": us, "dns": dns, "vt": vt, "hunter": hunter,
             "exploitable": exploitable, "sources": sources}
 
 

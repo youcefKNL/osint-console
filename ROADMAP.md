@@ -68,7 +68,9 @@ Puissantes mais nécessitent une inscription. À brancher derrière une clé sai
 - ~~**AbuseIPDB**~~ — ✅ fait (v0.16.0) : score d'abus (0-100), signalements, ISP/usage/domaine
   dans la carte IP ; clé optionnelle (Réglages, locale, modèle HIBP). Le domaine devient un nœud.
 - **Censys** — vue hôtes/certificats complémentaire de Shodan.
-- **Hunter.io / EmailRep** — emails d'un domaine, réputation d'un email.
+- ~~**Hunter.io**~~ — ✅ fait (v0.18.0) : emails publics d'un domaine + format d'adresse, dans la
+  carte Domaine ; chaque email devient un nœud pivotable (→ fuites, Gravatar). Clé optionnelle.
+- **EmailRep** — réputation d'un email (restant du couple Hunter/EmailRep).
 
 ### P3 — Niche / plus tard
 
