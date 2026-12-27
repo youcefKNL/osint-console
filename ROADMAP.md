@@ -162,6 +162,10 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
   trouvés par pseudo (email mainteneur npm + email profil GitHub) comme nœuds email pivotables
   (pseudo → vrai email → fuites). Rendus fiche + graphe + export `.md`. Vérifié live.
 
+- ~~**Mastodon : validation d'instance (anti-SSRF)**~~ — ✅ fait (v0.49.0) : `mastodon_intel` rejette
+  une instance biscornue (`pseudo@instance`) via une regex `[a-z0-9.-]+` **avant** toute requête, au
+  lieu de construire une URL vers un hôte arbitraire. Couvert par un test hors-ligne (10 tests).
+
 ### Backlog sources gratuites (prochains crans de la boucle)
 - **PyPI (auteur)** — pseudo → paquets. ⚠️ pas d'API user→paquets sans clé (libraries.io exige une
   clé) ; piste : page profil HTML `pypi.org/user/<u>/` (parsing léger) ou laisser de côté.

@@ -38,6 +38,12 @@ def test_sources_sans_reseau_rendent_vide():
         assert fn("") == {}, fn.__name__
 
 
+def test_mastodon_instance_invalide_rejetee():
+    # Instance biscornue → rejet AVANT toute requête réseau (anti-SSRF).
+    for bad in ("x@evil.com/path", "x@a b", "x@bad_underscore", "x@http://evil"):
+        assert osint.mastodon_intel(bad) == {}, bad
+
+
 def test_person_sources_structure():
     out = osint.person_sources(username="bob", email="a@b.com", name="Bob Martin")
     assert out["platforms"], "doit lister des plateformes pour un pseudo"

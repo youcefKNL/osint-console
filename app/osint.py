@@ -595,6 +595,8 @@ def mastodon_intel(handle: str) -> dict:
         return {}
     user, _, inst = h.partition("@")
     instance = inst or "mastodon.social"
+    if not re.fullmatch(r"[a-z0-9.-]+", instance.lower()):  # hygiène : pas d'instance biscornue (anti-SSRF)
+        return {}
     try:
         data, st = _http_json("https://" + instance + "/api/v1/accounts/lookup?acct="
                               + urllib.parse.quote(user), timeout=8)
