@@ -94,6 +94,9 @@ pseudo, voir Dette) et le **P3** ci-dessous.
 option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
 - ~~**Export de la fiche**~~ — ✅ fait (v0.26.0) : bouton « Exporter (.md) » sur la Fiche personne,
   génère un rapport Markdown côté client (fuites, GitHub, Gravatar, domaine, comptes). Sans réseau.
+- ~~**Keybase (comptes vérifiés)**~~ — ✅ fait (v0.27.0) : pseudo → comptes liés **prouvés**
+  cryptographiquement (Twitter, GitHub, Reddit, HN, sites) via l'API Keybase (gratuit, sans clé),
+  dans la carte Personne (direct) + nœuds graphe. Piste : brancher aussi dans la Fiche personne.
 
 ---
 

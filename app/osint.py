@@ -577,9 +577,34 @@ def _hn_user(u: str) -> dict:
             "url": "https://news.ycombinator.com/user?id=" + urllib.parse.quote(u)}
 
 
+def keybase_intel(username: str) -> dict:
+    """Comptes vérifiés liés à un pseudo via Keybase (gratuit, sans clé) : preuves cryptographiques
+    (Twitter, GitHub, Reddit, Hacker News, sites web…)."""
+    u = username.strip()
+    if not u:
+        return {}
+    url = ("https://keybase.io/_/api/1.0/user/lookup.json?fields=proofs_summary,basics&usernames="
+           + urllib.parse.quote(u))
+    try:
+        data, st = _http_json(url, timeout=12)
+    except Exception:
+        return {}
+    them = (data or {}).get("them") if isinstance(data, dict) else None
+    person = (them[0] if isinstance(them, list) else them) if them else None
+    if st != 200 or not person:
+        return {}
+    proofs = [{"type": p.get("proof_type"), "name": p.get("nametag"), "url": p.get("service_url")}
+              for p in ((person.get("proofs_summary") or {}).get("all") or []) if p.get("service_url")]
+    if not proofs:
+        return {}
+    kb_user = (person.get("basics") or {}).get("username") or u
+    return {"username": kb_user, "profile_url": "https://keybase.io/" + kb_user, "proofs": proofs}
+
+
 def username_extras(username: str) -> dict:
-    """Profils riches liés à un pseudo : Hacker News, Dev.to — gratuit, sans clé."""
-    return {"hackernews": _hn_user(username), "devto": _devto_user(username)}
+    """Profils riches liés à un pseudo : Hacker News, Dev.to, Keybase — gratuit, sans clé."""
+    return {"hackernews": _hn_user(username), "devto": _devto_user(username),
+            "keybase": keybase_intel(username)}
 
 
 def eth_intel(addr: str) -> dict:

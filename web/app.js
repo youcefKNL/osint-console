@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.26.0";
+const APP_VERSION = "0.27.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -135,6 +135,15 @@ async function runPersonLive() {
         ${hn.about ? `<div class="muted">${esc(hn.about)}</div>` : ""}
         <div class="chips"><a class="chip" href="${esc(hn.url)}" target="_blank" rel="noopener noreferrer">Profil</a></div></div>`);
       G.link(uId, G.add("account", hn.url, "HN:" + hn.id, hn.url));
+    }
+    if (ex.keybase && (ex.keybase.proofs || []).length) {
+      const kb = ex.keybase;
+      const chips = linkChips([{ label: "Keybase: " + kb.username, url: kb.profile_url }]
+        .concat(kb.proofs.map((p) => ({ label: (p.type || "lien") + ": " + p.name, url: p.url }))));
+      blocks.push(`<div class="block"><h4>🔐 Keybase — ${esc(kb.username)} <span class="muted">(comptes vérifiés)</span></h4>
+        <div class="chips">${chips}</div></div>`);
+      const kbId = G.add("account", kb.profile_url, "Keybase:" + kb.username, kb.profile_url); G.link(uId, kbId);
+      kb.proofs.forEach((p) => G.link(kbId, G.add("account", p.url, (p.type || "lien") + ":" + p.name, p.url)));
     }
     if (blocks.length) out.insertAdjacentHTML("beforeend", blocks.join(""));
   } catch (e) {}
