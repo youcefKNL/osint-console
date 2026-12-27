@@ -105,6 +105,8 @@ option OpenCorporates mondial (clé), navires AIS, et polish de l'UI.
   (gratuit, sans clé), dans la carte Personne + nœud graphe. Deuxième plateforme de code après GitHub.
 - ~~**Export du graphe en PNG**~~ — ✅ fait (v0.31.0) : bouton « 📷 PNG » qui exporte le graphe
   d'enquête (canvas vis-network, fond sombre) en image, côté client. Pour archiver un tableau.
+- ~~**GitLab dans la Fiche personne**~~ — ✅ fait (v0.32.0) : l'agrégateur intègre aussi GitLab
+  (affichage, graphe, export Markdown), au même titre que GitHub et Keybase.
 
 ---
 

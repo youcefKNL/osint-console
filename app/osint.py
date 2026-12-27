@@ -1444,8 +1444,10 @@ async def person_report(target: str) -> dict:
         present = [{"site": r["site"], "url": r["url"]} for r in res if r.get("status") == "présent"]
         g = github_intel(p)
         kb = keybase_intel(p)
+        gl = gitlab_intel(p)
         out["pseudos"].append({"pseudo": p, "present": present,
                                "github": {"login": g.get("login"), "url": g.get("url"), "name": g.get("name")} if g.get("login") else None,
+                               "gitlab": {"username": gl["username"], "url": gl["url"], "name": gl.get("name")} if gl.get("username") else None,
                                "keybase": {"username": kb["username"], "profile_url": kb["profile_url"], "proofs": kb["proofs"]} if kb.get("proofs") else None})
     return out
 

@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.31.0";
+const APP_VERSION = "0.32.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -490,6 +490,7 @@ function reportToMarkdown(r) {
     L.push(`## Pseudo ${p.pseudo} — présent sur ${p.present.length} plateforme(s)`);
     p.present.forEach((a) => L.push(`- ${a.site} : ${a.url}`));
     if (p.github) L.push(`- GitHub : ${p.github.login} — ${p.github.url}`);
+    if (p.gitlab) L.push(`- GitLab : ${p.gitlab.username} — ${p.gitlab.url}`);
     (p.keybase && p.keybase.proofs || []).forEach((k) => L.push(`- Keybase/${k.type || "lien"} : ${k.name} — ${k.url}`));
     L.push("");
   });
@@ -519,6 +520,7 @@ async function runReport() {
     h += `<div class="hostrow"><b>👤 ${esc(p.pseudo)}</b> <span class="muted">— présent sur ${p.present.length} plateforme(s)</span></div>`;
     if (p.present.length) h += `<div class="chips">${p.present.map((a) => `<a class="chip" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.site)}</a>`).join("")}</div>`;
     p.present.forEach((a) => { const aid = G.add("account", a.url, a.site, a.url); G.link(pid, aid); });
+    if (p.gitlab) { const gid = G.add("account", p.gitlab.url, "GitLab:" + p.gitlab.username, p.gitlab.url); G.link(pid, gid); h += `<div class="kv"><span class="muted">🦊 GitLab :</span> <a href="${esc(p.gitlab.url)}" target="_blank" rel="noopener noreferrer">${esc(p.gitlab.username)}</a>${p.gitlab.name ? " <span class=\"muted\">" + esc(p.gitlab.name) + "</span>" : ""}</div>`; }
     if (p.keybase && (p.keybase.proofs || []).length) {
       h += `<div class="chips"><span class="muted">🔐 Keybase (vérifiés) :</span> ${p.keybase.proofs.map((k) => `<a class="chip" href="${esc(k.url)}" target="_blank" rel="noopener noreferrer">${esc((k.type || "lien") + ": " + k.name)}</a>`).join("")}</div>`;
       const kid = G.add("account", p.keybase.profile_url, "Keybase:" + p.keybase.username, p.keybase.profile_url); G.link(pid, kid);
