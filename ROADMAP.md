@@ -28,8 +28,11 @@ nouveau compte, nouveau sous-domaine). Le diff par cible existait déjà (`watch
 - ~~**Rendu front de l'historique**~~ — ✅ fait (v0.52.0) : panneau « 🕑 Historique des changements »
   sous la liste de surveillance ; chaque événement daté (`+ ajout` en rouge / `− disparu`) avec cible et
   type, rafraîchi à chaque contrôle (`loadWatch` → `loadHistory`). Validé bout-en-bout.
-- [ ] **Contrôle périodique** — bouton « Tout contrôler » déjà câblé ; option d'auto-contrôle à l'ouverture
-  (ou intervalle), avec pastille d'alerte si des nouveautés.
+- ~~**Pastille d'alerte**~~ — ✅ fait (v0.53.0) : badge rouge « 🔴 N nouveauté(s) sous 24 h » sur l'en-tête
+  de l'historique, calculé côté front depuis les timestamps (aucun nouvel endpoint ni état « vu »).
+  Logique du filtre 24 h vérifiée. **Auto-re-scan périodique volontairement différé** : relancer
+  check-all automatiquement taperait les APIs gratuites à chaque ouverture ; le déclencheur reste le
+  bouton « Tout contrôler ». À rouvrir seulement si un vrai planificateur côté serveur est ajouté.
 - [ ] **Export de l'historique** (`.md`) réutilisant `dataToMarkdown`.
 
 ---

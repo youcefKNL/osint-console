@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.52.0";
+const APP_VERSION = "0.53.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -650,7 +650,9 @@ async function loadWatch() { try { const r = await (await fetch("/api/watch/list
 function renderHistory(events) {
   const box = $("watch-hist"); if (!box) return;
   if (!events.length) { box.innerHTML = ""; return; }
-  box.innerHTML = `<h3>🕑 Historique des changements <span class="sub">— ${events.length} événement(s) datés</span></h3>`
+  const recentNew = events.filter((e) => e.change === "new" && (Date.now() - new Date(e.ts).getTime()) < 86400000).length;
+  const badge = recentNew ? ` <span class="pill alert-pill">🔴 ${recentNew} nouveauté(s) sous 24 h</span>` : "";
+  box.innerHTML = `<h3>🕑 Historique des changements <span class="sub">— ${events.length} événement(s) datés</span>${badge}</h3>`
     + events.map((e) => {
         const sign = e.change === "new"
           ? `<span class="hist-new">+ ${esc(e.label)}</span>`
