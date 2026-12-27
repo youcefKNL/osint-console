@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.9.0";
+const APP_VERSION = "0.10.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -166,6 +166,16 @@ async function runBreach() {
         <div><a href="${esc(gv.profile_url)}" target="_blank" rel="noopener noreferrer">${esc(gv.profile_url)}</a>
         <div class="chips">${chips}</div></div></div></div>`);
       (gv.accounts || []).forEach((a) => G.link(eId, G.add("account", a.url, a.site || a.username, a.url)));
+    }
+  } catch (e) {}
+  try {
+    const ed = await postJSON("/api/osint/email-domain", { email });
+    if (ed.domain) {
+      out.insertAdjacentHTML("beforeend", `<div class="block"><h4>✉️ Domaine de l'email — ${esc(ed.domain)}</h4>
+        <div class="kv">${ed.deliverable ? "✅ adresse plausible (le domaine reçoit des mails)" : "⚠️ aucun MX — adresse probablement non délivrable"}${ed.provider ? ` · fournisseur : <b>${esc(ed.provider)}</b>` : ""}</div>
+        ${(ed.mx || []).length ? `<div class="kv muted">MX : ${esc(ed.mx.join(", "))}</div>` : ""}
+        <div class="kv muted">SPF ${ed.spf ? "✅" : "❌"} · DMARC ${ed.dmarc ? "✅" : "❌"}</div></div>`);
+      G.link(eId, G.add("domain", ed.domain));
     }
   } catch (e) {}
 }

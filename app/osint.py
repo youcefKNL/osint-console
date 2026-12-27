@@ -569,6 +569,17 @@ def github_intel(username: str) -> dict:
             "avatar": data.get("avatar_url") or ""}
 
 
+def email_domain_intel(email: str) -> dict:
+    """Délivrabilité d'un email : le domaine a-t-il des MX, et chez quel fournisseur ? (gratuit, DNS)."""
+    domain = email.split("@", 1)[1].strip().lower() if "@" in email else ""
+    if not domain:
+        return {}
+    dns = _dns_records(domain)
+    mx = dns.get("mx") or []
+    return {"domain": domain, "deliverable": bool(mx), "provider": dns.get("provider", ""),
+            "mx": mx, "spf": bool(dns.get("spf")), "dmarc": bool(dns.get("dmarc"))}
+
+
 def gravatar_intel(email: str) -> dict:
     """Profil Gravatar public d'un email (gratuit, sans clé). Les comptes que la personne
     a liés à son Gravatar sont d'excellents points de rebond OSINT."""

@@ -48,8 +48,8 @@ Taxonomie issue de la recherche initiale (osintguide, SpiderFoot, cartes OSINT).
 ### P1 — Gratuit, sans clé, à forte valeur
 
 - ~~**Métadonnées PDF / Office**~~ — ✅ fait (v0.9.0) : carte Document, Office en stdlib, PDF via pypdf.
-- **Email → délivrabilité & fournisseur** — réutiliser `_dns_records` sur le domaine de l'email
-  (MX présents = adresse plausible, + fournisseur mail). Quasi gratuit, déjà codé côté domaine.
+- ~~**Email → délivrabilité & fournisseur**~~ — ✅ fait (v0.10.0) : MX présents = adresse plausible
+  + fournisseur mail, dans la carte Fuites ; le domaine devient un nœud pivotable.
 - **Ethereum / chaînes EVM** — solde + nb de transactions via une API publique sans clé
   (ex. blockchair/ethplorer en lecture). Symétrique du module Bitcoin.
 - **Recherche dark web** — requête sur un moteur .onion indexé en clearweb (Ahmia) :

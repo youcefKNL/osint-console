@@ -130,6 +130,12 @@ async def api_breaches(req: EmailReq) -> dict:
     return await osint.email_breaches(req.email.strip())
 
 
+@app.post("/api/osint/email-domain")
+def api_email_domain(req: EmailReq) -> dict:
+    """Délivrabilité & fournisseur mail du domaine d'un email (gratuit, DNS)."""
+    return osint.email_domain_intel(req.email.strip())
+
+
 @app.post("/api/osint/gravatar")
 def api_gravatar(req: EmailReq) -> dict:
     """Profil Gravatar public lié à un email (gratuit, sans clé)."""
