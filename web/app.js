@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.8.0";
+const APP_VERSION = "0.9.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -376,6 +376,8 @@ window.addEventListener("DOMContentLoaded", () => {
   $("btc-go").onclick = runBitcoin; bindEnter("btc-val", runBitcoin);
   $("ph-pick").onclick = () => $("ph-file").click();
   $("ph-file").onchange = (e) => { const f = e.target.files[0]; if (f) { $("ph-name").textContent = f.name; uploadMeta("/api/osint/photo", f, $("ph-out")); } };
+  $("doc-pick").onclick = () => $("doc-file").click();
+  $("doc-file").onchange = (e) => { const f = e.target.files[0]; if (f) { $("doc-name").textContent = f.name; uploadMeta("/api/osint/doc", f, $("doc-out")); } };
   $("vi-pick").onclick = () => $("vi-file").click();
   $("vi-file").onchange = (e) => { const f = e.target.files[0]; if (f) { $("vi-name").textContent = f.name; uploadMeta("/api/osint/video", f, $("vi-out")); } };
   $("watch-add-btn").onclick = watchAdd; bindEnter("watch-value", watchAdd);

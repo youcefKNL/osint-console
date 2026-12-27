@@ -25,6 +25,7 @@ Extraite du module OSINT de RedOps pour être améliorée de façon autonome.
 - **Bitcoin** — solde, nombre de transactions, total reçu/envoyé (blockchain.info).
 - **Photo** — EXIF, GPS, appareil, miniature cachée, données après fin d'image (stégano), pistes détective.
 - **Vidéo** — durée, appareil, date, GPS (nécessite `ffprobe`/ffmpeg).
+- **Document (PDF / Office)** — auteur, logiciel, société, dates : les métadonnées trahissent souvent une identité.
 - **Surveillance d'exposition** — garde l'empreinte du dernier contrôle d'un email/domaine/IP et
   signale ce qui est **nouveau** (nouvelle fuite, nouveau port/CVE, nouveau sous-domaine).
 

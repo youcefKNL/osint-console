@@ -161,6 +161,13 @@ async def api_photo(file: UploadFile = File(...)) -> dict:
     return osint.photo_meta(data, file.filename or "")
 
 
+@app.post("/api/osint/doc")
+async def api_doc(file: UploadFile = File(...)) -> dict:
+    """Métadonnées d'un document PDF / Office uploadé."""
+    data = await file.read()
+    return osint.doc_meta(data, file.filename or "")
+
+
 @app.post("/api/osint/video")
 def api_video(file: UploadFile = File(...)) -> dict:
     """Métadonnées / GPS d'une vidéo uploadée (ffprobe)."""

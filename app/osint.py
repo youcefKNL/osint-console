@@ -200,6 +200,71 @@ def _ensure_heif() -> None:
         pass
 
 
+def _office_meta(data: bytes, out: dict) -> None:
+    """Métadonnées Office (docx/xlsx/pptx) via docProps — stdlib, sans dépendance."""
+    import zipfile
+    import xml.etree.ElementTree as ET
+    ns = {"cp": "http://schemas.openxmlformats.org/package/2006/metadata/core-properties",
+          "dc": "http://purl.org/dc/elements/1.1/", "dcterms": "http://purl.org/dc/terms/",
+          "ep": "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"}
+    ident = {"Auteur", "Dernière modif. par", "Société", "Responsable"}
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        names = z.namelist()
+        plan = [("docProps/core.xml", [("dc:creator", "Auteur"), ("cp:lastModifiedBy", "Dernière modif. par"),
+                 ("dcterms:created", "Créé le"), ("dcterms:modified", "Modifié le"),
+                 ("cp:revision", "Révision"), ("dc:title", "Titre"), ("cp:keywords", "Mots-clés")]),
+                ("docProps/app.xml", [("ep:Application", "Logiciel"), ("ep:AppVersion", "Version"),
+                 ("ep:Company", "Société"), ("ep:Manager", "Responsable"), ("ep:TotalTime", "Temps d'édition (min)")])]
+        for path, fields in plan:
+            if path not in names:
+                continue
+            root = ET.fromstring(z.read(path))
+            for tag, label in fields:
+                el = root.find(tag, ns)
+                if el is not None and (el.text or "").strip():
+                    out["findings"].append({"severity": "warn" if label in ident else "info",
+                                            "label": label, "detail": el.text.strip()})
+
+
+def _pdf_meta(data: bytes, out: dict) -> None:
+    """Métadonnées PDF (dictionnaire /Info) via pypdf."""
+    from pypdf import PdfReader
+    r = PdfReader(io.BytesIO(data))
+    out["findings"].append({"severity": "info", "label": "Pages", "detail": str(len(r.pages))})
+    if r.is_encrypted:
+        out["warnings"].append("PDF chiffré — métadonnées éventuellement limitées.")
+    info = r.metadata or {}
+    ident = {"/Author"}
+    for key, label in [("/Author", "Auteur"), ("/Creator", "Créé avec"), ("/Producer", "Produit par"),
+                       ("/Title", "Titre"), ("/Subject", "Sujet"), ("/Keywords", "Mots-clés"),
+                       ("/CreationDate", "Créé le"), ("/ModDate", "Modifié le")]:
+        v = info.get(key)
+        if v:
+            out["findings"].append({"severity": "warn" if key in ident else "info",
+                                    "label": label, "detail": str(v)})
+
+
+def doc_meta(data: bytes, filename: str = "") -> dict:
+    """Métadonnées d'un document PDF ou Office : auteur, logiciel, société, dates — pistes OSINT."""
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    out: dict = {"filename": filename or "document", "format": ext.upper() or "?",
+                 "findings": [], "warnings": []}
+    try:
+        if ext == "pdf" or data[:5] == b"%PDF-":
+            out["format"] = "PDF"
+            _pdf_meta(data, out)
+        elif ext in ("docx", "xlsx", "pptx", "docm", "xlsm", "pptm") or data[:2] == b"PK":
+            _office_meta(data, out)
+        else:
+            out["warnings"].append("Format non reconnu — PDF ou Office (docx/xlsx/pptx) attendu.")
+    except Exception:
+        out["warnings"].append("Fichier illisible ou protégé.")
+    if not out["findings"] and not out["warnings"]:
+        out["findings"].append({"severity": "info", "label": "Aucune métadonnée",
+                                "detail": "Document sans métadonnées exploitables (peut-être nettoyé)."})
+    return out
+
+
 def photo_meta(data: bytes, filename: str = "") -> dict:
     from PIL import Image, ExifTags
     _ensure_heif()  # photos iPhone (.heic)
