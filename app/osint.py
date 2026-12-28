@@ -456,6 +456,34 @@ async def phoneinfoga_scan(number: str, timeout: int = 60) -> dict:
         return {"number": number, "links": [], "error": str(e)}
 
 
+def _parse_subfinder(text: str) -> list[str]:
+    """Sortie `subfinder -silent` → un sous-domaine par ligne, dédupliqué et trié."""
+    out = set()
+    for line in (text or "").splitlines():
+        s = line.strip().lower()
+        if s and "." in s and " " not in s:
+            out.add(s)
+    return sorted(out)
+
+
+async def subfinder_scan(domain: str, timeout: int = 90) -> dict:
+    """Subfinder (binaire) : énumération passive de sous-domaines. Sources publiques (keyless par défaut)."""
+    domain = (domain or "").strip().lower()
+    if not domain or "." not in domain:
+        return {"domain": domain, "subdomains": [], "error": ""}
+    exe = _bin_path("subfinder")
+    if not exe:
+        return {"domain": domain, "subdomains": [], "error": "binaire subfinder absent (tools/subfinder/)"}
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            exe, "-d", domain, "-silent", "-timeout", "20",
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        so, _ = await asyncio.wait_for(proc.communicate(), timeout)
+        return {"domain": domain, "subdomains": _parse_subfinder(so.decode("utf-8", "replace")), "error": ""}
+    except Exception as e:  # noqa: BLE001
+        return {"domain": domain, "subdomains": [], "error": str(e)}
+
+
 def _parse_holehe_stdout(text: str) -> list[str]:
     """Sortie `holehe --only-used` → liste des sites (lignes « [+] domaine ») où l'email est inscrit."""
     out = []

@@ -52,7 +52,9 @@ réseaux réellement murés restent en « à vérifier » (liens cliquables dans
 - ~~**PhoneInfoga**~~ — ✅ v0.68.0 : binaire Windows officiel dans `tools/` (gitignoré), bloc téléphone, bouton
   « 🔭 PhoneInfoga ». `POST /api/osint/phoneinfoga` → liens OSINT catégorisés. Testé app : numéro valide → 45 liens
   (5 catégories), invalide → 0. Parseur pur testé. Que des URLs de recherche (keyless, aucun contournement).
-- ⚠️ **theHarvester, Subfinder, Amass, ExifTool, SpiderFoot** : AUCUN n'est un `pip install` propre sur
+- ~~**Subfinder**~~ — ✅ v0.69.0 : binaire Windows officiel v2.17.0 dans `tools/` (gitignoré), bloc domaine,
+  bouton « 🌐 Subfinder ». `POST /api/osint/subfinder` → sous-domaines passifs. Testé app : hackerone.com → 37, bidon → 0.
+- ⚠️ **theHarvester, Amass, ExifTool, SpiderFoot** : AUCUN n'est un `pip install` propre sur
   cette machine Windows (binaires Go / apt Kali / exe à télécharger). Ce sont des outils **Kali → côté Hermes**.
   Voir OUTILS_OSINT.md § « Réalité d'installation » : voie A (WSL), B (binaires, accord requis) ou C (standalone Kali).
   Décision utilisateur requise avant de continuer la boucle d'intégration.

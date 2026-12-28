@@ -118,7 +118,8 @@ Vérifié le 2026-12-28. Seuls les outils **pip purs** s'intègrent automatiquem
 | Maigret, Sherlock, Holehe | ✅ pip | **intégrés** (v0.66–0.67) |
 | ~~**PhoneInfoga**~~ ✅ | ⬇️ binaire Windows téléchargé dans `tools/` | **intégré v0.68.0** (bloc téléphone) |
 | **theHarvester** | ❌ le PyPI `theHarvester` est un paquet fantôme vide | Kali (`apt`) / GitHub |
-| **Subfinder, Amass** | ❌ binaires Go | Kali / release GitHub |
+| ~~**Subfinder**~~ ✅ | ⬇️ binaire Windows dans `tools/` | **intégré v0.69.0** (bloc domaine) |
+| **Amass** | ❌ binaire Go | Kali / release GitHub |
 | **ExifTool** | ❌ exe Perl à télécharger | Kali / exe Windows |
 | **SpiderFoot** | ❌ pas sur PyPI | GitHub / Kali |
 

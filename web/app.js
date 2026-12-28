@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.68.0";
+const APP_VERSION = "0.69.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -348,6 +348,18 @@ async function runPwned() {
 }
 
 /* ───────── Domaine ───────── */
+async function runSubfinder() {
+  const d = $("d-val").value.trim();
+  const out = $("d-out");
+  if (!d) { $("d-val").focus(); return; }
+  setBusy(out, true, "Subfinder — énumération des sous-domaines… (~1 min)");
+  const r = await postJSON("/api/osint/subfinder", { domain: d });
+  if (r.error) { out.innerHTML = `<div class="warn">${esc(r.error)}</div>`; return; }
+  const subs = r.subdomains || [];
+  const rows = subs.map((s) => `<div class="hostrow"><a href="https://${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a></div>`).join("");
+  out.innerHTML = `<div class="block"><h4>🌐 Subfinder — ${esc(d)} (${subs.length} sous-domaine(s))</h4>${rows || '<div class="muted">Aucun sous-domaine trouvé.</div>'}</div>`;
+  if (subs.length) { const dId = G.add("domain", d); subs.forEach((s) => G.link(dId, G.add("domain", s))); }
+}
 async function runDomain() {
   const d = $("d-val").value.trim();
   const out = $("d-out");
@@ -793,7 +805,7 @@ window.addEventListener("DOMContentLoaded", () => {
   $("p-go").onclick = runPerson; $("p-live").onclick = runPersonLive; $("p-deep").onclick = runPersonDeep;
   $("b-go").onclick = runBreach; bindEnter("b-email", runBreach); $("b-holehe").onclick = runHolehe;
   $("pw-go").onclick = runPwned; bindEnter("pw-val", runPwned);
-  $("d-go").onclick = runDomain; bindEnter("d-val", runDomain);
+  $("d-go").onclick = runDomain; bindEnter("d-val", runDomain); $("d-subfinder").onclick = runSubfinder;
   $("i-go").onclick = runIp; bindEnter("i-val", runIp);
   $("tel-go").onclick = runPhone; bindEnter("tel-val", runPhone); $("tel-pi").onclick = runPhoneInfoga;
   $("btc-go").onclick = runBitcoin; bindEnter("btc-val", runBitcoin);

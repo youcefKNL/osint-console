@@ -193,6 +193,12 @@ async def api_breaches(req: EmailReq) -> dict:
     return await osint.email_breaches(req.email.strip())
 
 
+@app.post("/api/osint/subfinder")
+async def api_subfinder(req: DomainReq) -> dict:
+    """Subfinder (binaire) : sous-domaines passifs (lent, ~1 min)."""
+    return await osint.subfinder_scan(req.domain.strip())
+
+
 @app.post("/api/osint/phoneinfoga")
 async def api_phoneinfoga(req: PhoneReq) -> dict:
     """PhoneInfoga (binaire) : liens OSINT catégorisés pour un numéro."""

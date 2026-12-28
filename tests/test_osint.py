@@ -93,6 +93,13 @@ def test_deep_usernames_parsers_et_fusion():
     assert gh["sources"] == ["maigret", "sherlock"]  # les 2 outils l'ont trouvé
 
 
+def test_parse_subfinder():
+    # Dédup + tri ; ignore le bruit (lignes avec espace, ou sans point).
+    txt = "www.exemple.fr\napi.exemple.fr\nWWW.exemple.fr\n[INF] bruit ligne\nmail.exemple.fr\n"
+    assert osint._parse_subfinder(txt) == ["api.exemple.fr", "mail.exemple.fr", "www.exemple.fr"]
+    assert osint._parse_subfinder("") == []
+
+
 def test_parse_phoneinfoga():
     # Catégorie = en-tête de section ; on ne garde que les lignes URL.
     txt = ("Results for googlesearch\n"
