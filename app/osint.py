@@ -54,6 +54,7 @@ PLATFORMS = {
     "Patreon": ("https://www.patreon.com/{u}", "social"),
     "DeviantArt": ("https://www.deviantart.com/{u}", "art"),
     "Vimeo": ("https://vimeo.com/{u}", "video"),
+    "Dailymotion": ("https://www.dailymotion.com/{u}", "video"),
     "Flickr": ("https://www.flickr.com/people/{u}", "photo"),
     "Dribbble": ("https://dribbble.com/{u}", "design"),
     "Behance": ("https://www.behance.net/{u}", "design"),
@@ -230,8 +231,21 @@ def _hn_exists(username: str):
     return bool(d) if st == 200 else None
 
 
+def _dailymotion_exists(username: str):
+    """Dailymotion via l'API PUBLIQUE sans clé (api.dailymotion.com/user/<u>) : 200+id = présent, 404 = absent."""
+    if not username:
+        return None
+    try:
+        d, st = _http_json("https://api.dailymotion.com/user/" + urllib.parse.quote(username), timeout=10)
+    except Exception:  # noqa: BLE001
+        return None
+    if st == 200 and isinstance(d, dict) and d.get("id"):
+        return True
+    return False if st == 404 else None
+
+
 # Plateformes murées en HTTP générique mais confirmables via une API publique propre.
-_RELIABLE = {"TikTok": _tiktok_exists, "HackerNews": _hn_exists}
+_RELIABLE = {"TikTok": _tiktok_exists, "HackerNews": _hn_exists, "Dailymotion": _dailymotion_exists}
 
 
 async def check_usernames(username: str, limit: int = 60) -> list[dict]:

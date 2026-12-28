@@ -24,8 +24,13 @@ réseaux réellement murés restent en « à vérifier » (liens cliquables dans
 
 - ~~**TikTok**~~ — ✅ v0.57.0 : oembed public (`tiktok.com/oembed`) → présent/absent.
 - ~~**HackerNews**~~ — ✅ v0.58.0 : API Firebase publique (`/v0/user/<u>.json`, data null = absent).
-- [ ] À sonder ensuite : Steam (`?xml=1`), Last.fm, Dailymotion, Vimeo (`/api/v2/<u>/info.json`),
-  Giphy, Imgur… — n'ajouter que si un endpoint public confirme sans login.
+- ~~**Dailymotion**~~ — ✅ v0.59.0 : ajouté au catalogue + API publique sans clé
+  (`api.dailymotion.com/user/<u>` : 200+id = présent, 404 = absent). Vérifié exact (pas de fuzzy :
+  un pseudo bidon → 404). A confirmé un vrai compte lors d'un test réel.
+- Testées sans solution keyless (restent « à vérifier ») : **Last.fm / Imgur / Giphy** (page répond 200
+  à tout pseudo, API officielle exige une clé) ; **Steam** (`?xml=1` rate-limité 429 depuis datacenter,
+  non fiable ici) ; **Spotify** (bloqué). **SoundCloud** marche déjà via la sonde générique.
+- [ ] À sonder ensuite : Flickr, 500px, Mixcloud, Bandcamp, Behance… (endpoint public sans clé seulement).
 - Vraiment murés (aucune solution honnête) : Instagram, X/Twitter, Facebook, Twitch, Snapchat →
   restent en « à vérifier » (liens).
 
