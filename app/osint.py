@@ -284,9 +284,23 @@ def _chesscom_exists(username: str):
     return False if st == 404 else None
 
 
+def _lichess_exists(username: str):
+    """Lichess via l'API PUBLIQUE sans clé (lichess.org/api/user/<u>) : 200+username = présent, 404 = absent."""
+    if not username:
+        return None
+    try:
+        d, st = _http_json("https://lichess.org/api/user/" + urllib.parse.quote(username), timeout=10)
+    except Exception:  # noqa: BLE001
+        return None
+    if st == 200 and isinstance(d, dict) and d.get("username"):
+        return True
+    return False if st == 404 else None
+
+
 # Plateformes murées en HTTP générique mais confirmables via une API publique propre.
 _RELIABLE = {"TikTok": _tiktok_exists, "HackerNews": _hn_exists, "Dailymotion": _dailymotion_exists,
-             "Mixcloud": _mixcloud_exists, "Kick": _kick_exists, "Chess.com": _chesscom_exists}
+             "Mixcloud": _mixcloud_exists, "Kick": _kick_exists, "Chess.com": _chesscom_exists,
+             "Lichess": _lichess_exists}
 
 
 async def check_usernames(username: str, limit: int = 60) -> list[dict]:

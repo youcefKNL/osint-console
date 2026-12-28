@@ -39,7 +39,9 @@ réseaux réellement murés restent en « à vérifier » (liens cliquables dans
   pour tout) ; **Flickr** marche déjà via la sonde générique (200/404).
 - ~~**Chess.com**~~ — ✅ v0.62.0 : API publique sans clé (`api.chess.com/pub/player/<u>` : 200+username =
   présent, 404 = absent, exact). Retest app : hikaru → présent, bidon → absent.
-- [ ] À sonder ensuite : 500px, Telegram t.me, Pinterest, Patreon, VSCO, AniList, Trakt… (public sans clé).
+- ~~**Lichess**~~ — ✅ v0.63.0 : API publique sans clé (`lichess.org/api/user/<u>` : 200+username = présent,
+  404 = absent, exact). Retest app : thibault → présent, bidon → absent.
+- [ ] À sonder ensuite : 500px, Telegram t.me, Pinterest, Patreon, VSCO, AniList (GraphQL), MyAnimeList… (public sans clé).
 - Vraiment murés (aucune solution honnête) : Instagram, X/Twitter, Facebook, Twitch, Snapchat →
   restent en « à vérifier » (liens).
 
