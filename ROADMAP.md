@@ -63,7 +63,10 @@ réseaux réellement murés restent en « à vérifier » (liens cliquables dans
   Bloc domaine, bouton « 🌾 theHarvester » → `POST /api/osint/theharvester` → emails + hôtes. Parseur pur testé.
   Plomberie WSL validée via l'app (`whoami`→sefyu) ; erreur propre si l'outil n'est pas installé.
   **Prérequis** : `wsl -d kali-linux -u sefyu -- sudo apt install -y theharvester` (sudo = mot de passe utilisateur).
-- [ ] **SpiderFoot** : même voie WSL, à faire ensuite (`apt install spiderfoot`, mode CLI `-s <cible> -o json`).
+- ~~**SpiderFoot**~~ — ✅ v0.72.0 : appelé **dans Kali WSL (Hermes)** via `_run_wsl`. Bloc domaine, bouton
+  « 🕷️ SpiderFoot » → `POST /api/osint/spiderfoot` → `spiderfoot -s <cible> -u passive -q -o json`, résultats
+  groupés par type d'événement. Parseur pur testé. Scan passif = **lent** (plusieurs min, timeout 240s).
+  **Prérequis** : `apt install spiderfoot` dans Kali. Schéma JSON exact à valider en live une fois installé.
   cette machine Windows (binaires Go / apt Kali / exe à télécharger). Ce sont des outils **Kali → côté Hermes**.
   Voir OUTILS_OSINT.md § « Réalité d'installation » : voie A (WSL), B (binaires, accord requis) ou C (standalone Kali).
   Décision utilisateur requise avant de continuer la boucle d'intégration.

@@ -107,6 +107,18 @@ def test_parse_theharvester():
     assert osint._parse_theharvester("") == {"emails": [], "hosts": []}
 
 
+def test_parse_spiderfoot():
+    # Liste de résultats → groupés par type, données dédupliquées ; clés tolérantes ; non-JSON → {}.
+    txt = ('[{"type":"IP_ADDRESS","data":"1.2.3.4"},'
+           '{"type":"IP_ADDRESS","data":"1.2.3.4"},'
+           '{"Type":"EMAILADDR","Data":"a@exemple.fr"},'
+           '{"type":"IP_ADDRESS","data":"5.6.7.8"}]')
+    got = osint._parse_spiderfoot(txt)
+    assert got == {"IP_ADDRESS": ["1.2.3.4", "5.6.7.8"], "EMAILADDR": ["a@exemple.fr"]}
+    assert osint._parse_spiderfoot("pas du json") == {}
+    assert osint._parse_spiderfoot("{}") == {}
+
+
 def test_parse_exiftool_json():
     # Tableau d'un objet → dict, SourceFile retiré ; entrée non-JSON → {}.
     txt = '[{"SourceFile":"x.jpg","EXIF:Make":"Canon","GPS:GPSLatitude":48.8}]'

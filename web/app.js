@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.71.0";
+const APP_VERSION = "0.72.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -348,6 +348,25 @@ async function runPwned() {
 }
 
 /* ───────── Domaine ───────── */
+async function runSpiderfoot() {
+  const d = $("d-val").value.trim();
+  const out = $("d-out");
+  if (!d) { $("d-val").focus(); return; }
+  setBusy(out, true, "SpiderFoot (Kali WSL)… (scan passif, plusieurs min)");
+  const r = await postJSON("/api/osint/spiderfoot", { domain: d });
+  if (r.error) { out.innerHTML = `<div class="warn">${esc(r.error)}</div>`; return; }
+  const groups = r.groups || {};
+  const types = Object.keys(groups).sort();
+  if (!types.length) { out.innerHTML = `<div class="block"><h4>🕷️ SpiderFoot — ${esc(d)}</h4><div class="muted">Rien trouvé.</div></div>`; return; }
+  const dId = G.add("domain", d);
+  const blocks = types.map((t) => {
+    const items = groups[t];
+    const shown = items.slice(0, 20).map((v) => `<span class="chip">${esc(v)}</span>`).join("");
+    const more = items.length > 20 ? `<span class="muted"> +${items.length - 20}</span>` : "";
+    return `<div class="block"><h4>${esc(t)} <span class="muted">(${items.length})</span></h4><div class="chips">${shown}${more}</div></div>`;
+  }).join("");
+  out.innerHTML = `<div class="block"><h4>🕷️ SpiderFoot — ${esc(d)} (${types.length} type(s))</h4>${blocks}</div>`;
+}
 async function runHarvester() {
   const d = $("d-val").value.trim();
   const out = $("d-out");
@@ -837,7 +856,7 @@ window.addEventListener("DOMContentLoaded", () => {
   $("p-go").onclick = runPerson; $("p-live").onclick = runPersonLive; $("p-deep").onclick = runPersonDeep;
   $("b-go").onclick = runBreach; bindEnter("b-email", runBreach); $("b-holehe").onclick = runHolehe;
   $("pw-go").onclick = runPwned; bindEnter("pw-val", runPwned);
-  $("d-go").onclick = runDomain; bindEnter("d-val", runDomain); $("d-subfinder").onclick = runSubfinder; $("d-harvester").onclick = runHarvester;
+  $("d-go").onclick = runDomain; bindEnter("d-val", runDomain); $("d-subfinder").onclick = runSubfinder; $("d-harvester").onclick = runHarvester; $("d-spiderfoot").onclick = runSpiderfoot;
   $("i-go").onclick = runIp; bindEnter("i-val", runIp);
   $("tel-go").onclick = runPhone; bindEnter("tel-val", runPhone); $("tel-pi").onclick = runPhoneInfoga;
   $("btc-go").onclick = runBitcoin; bindEnter("btc-val", runBitcoin);

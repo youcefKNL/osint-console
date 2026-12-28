@@ -199,6 +199,12 @@ async def api_theharvester(req: DomainReq) -> dict:
     return await osint.theharvester_scan(req.domain.strip())
 
 
+@app.post("/api/osint/spiderfoot")
+async def api_spiderfoot(req: DomainReq) -> dict:
+    """SpiderFoot (Kali WSL) : scan passif d'une cible, groupé par type (TRÈS lent, plusieurs min)."""
+    return await osint.spiderfoot_scan(req.domain.strip())
+
+
 @app.post("/api/osint/subfinder")
 async def api_subfinder(req: DomainReq) -> dict:
     """Subfinder (binaire) : sous-domaines passifs (lent, ~1 min)."""

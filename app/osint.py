@@ -511,6 +511,42 @@ async def theharvester_scan(domain: str, timeout: int = 180) -> dict:
     return {"domain": domain, "emails": out["emails"], "hosts": out["hosts"], "error": ""}
 
 
+def _parse_spiderfoot(text: str) -> dict:
+    """Sortie `spiderfoot -o json` (liste de résultats) → {type d'événement: [données uniques]}."""
+    try:
+        rows = json.loads(text)
+    except Exception:  # noqa: BLE001
+        return {}
+    if not isinstance(rows, list):
+        return {}
+    groups: dict[str, list[str]] = {}
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        typ = str(r.get("type") or r.get("Type") or r.get("event_type") or "?")
+        data = str(r.get("data") or r.get("Data") or r.get("value") or "").strip()
+        if not data:
+            continue
+        bucket = groups.setdefault(typ, [])
+        if data not in bucket:
+            bucket.append(data)
+    return groups
+
+
+async def spiderfoot_scan(target: str, timeout: int = 240) -> dict:
+    """SpiderFoot (dans Kali WSL) : scan PASSIF d'une cible (domaine/IP/email…), groupé par type. Lent."""
+    target = (target or "").strip()
+    if not target:
+        return {"target": target, "groups": {}, "error": ""}
+    try:
+        rc, so, se = await _run_wsl(["spiderfoot", "-s", target, "-u", "passive", "-q", "-o", "json"], timeout)
+    except Exception as e:  # noqa: BLE001
+        return {"target": target, "groups": {}, "error": str(e)}
+    if rc == 127 or "command not found" in se.lower():
+        return {"target": target, "groups": {}, "error": "SpiderFoot non installé dans Kali (apt install spiderfoot)"}
+    return {"target": target, "groups": _parse_spiderfoot(so), "error": ""}
+
+
 def _parse_exiftool_json(text: str) -> dict:
     """Sortie `exiftool -json` (tableau d'un objet) → dict des métadonnées (sans SourceFile)."""
     try:

@@ -121,7 +121,7 @@ Vérifié le 2026-12-28. Seuls les outils **pip purs** s'intègrent automatiquem
 | ~~**Subfinder**~~ ✅ | ⬇️ binaire Windows dans `tools/` | **intégré v0.69.0** (bloc domaine) |
 | **Amass** | ❌ binaire Go | Kali / release GitHub |
 | ~~**ExifTool**~~ ✅ | ⬇️ via winget (OliverBetz.ExifTool) dans `tools/` | **intégré v0.70.0** (bloc image, tout fichier) |
-| **SpiderFoot** | ❌ pas sur PyPI | GitHub / Kali |
+| ~~**SpiderFoot**~~ ✅ | 🐧 appelé dans Kali WSL (Hermes) | **intégré v0.72.0** (bloc domaine, scan passif) — nécessite `apt install spiderfoot` |
 
 **Conclusion** : le reste de la liste, c'est l'outillage **Kali** → il vit côté **Hermes (Kali WSL2)**, pas dans ce venv Windows.
 Trois voies possibles, à trancher avec l'utilisateur :
