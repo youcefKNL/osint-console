@@ -16,7 +16,22 @@ Trois règles qui tranchent les choix d'ajout :
 
 ---
 
-## 🎯 Direction en cours : Historique & surveillance
+## 🎯 Direction en cours : Vérification de présence sur les réseaux
+
+Quand un réseau bloque la sonde HTTP générique (mur de login/anti-bot → « non vérifiable »), brancher
+une **vérif fiable via API publique sans clé** sur le hook `_RELIABLE` (jamais de contournement). Les
+réseaux réellement murés restent en « à vérifier » (liens cliquables dans la fiche).
+
+- ~~**TikTok**~~ — ✅ v0.57.0 : oembed public (`tiktok.com/oembed`) → présent/absent.
+- ~~**HackerNews**~~ — ✅ v0.58.0 : API Firebase publique (`/v0/user/<u>.json`, data null = absent).
+- [ ] À sonder ensuite : Steam (`?xml=1`), Last.fm, Dailymotion, Vimeo (`/api/v2/<u>/info.json`),
+  Giphy, Imgur… — n'ajouter que si un endpoint public confirme sans login.
+- Vraiment murés (aucune solution honnête) : Instagram, X/Twitter, Facebook, Twitch, Snapchat →
+  restent en « à vérifier » (liens).
+
+---
+
+## Direction précédente : Historique & surveillance
 
 Re-scanner des cibles surveillées et **signaler les changements dans le temps** (nouvelle fuite,
 nouveau compte, nouveau sous-domaine). Le diff par cible existait déjà (`watch_check`) mais était

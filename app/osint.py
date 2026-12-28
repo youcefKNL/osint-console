@@ -218,8 +218,20 @@ def _tiktok_exists(username: str):
     return False if st in (400, 404) else None
 
 
+def _hn_exists(username: str):
+    """Hacker News via l'API Firebase PUBLIQUE (sans clé) : data non nulle = présent, null = absent."""
+    if not username:
+        return None
+    try:
+        d, st = _http_json("https://hacker-news.firebaseio.com/v0/user/"
+                           + urllib.parse.quote(username) + ".json", timeout=8)
+    except Exception:  # noqa: BLE001
+        return None
+    return bool(d) if st == 200 else None
+
+
 # Plateformes murées en HTTP générique mais confirmables via une API publique propre.
-_RELIABLE = {"TikTok": _tiktok_exists}
+_RELIABLE = {"TikTok": _tiktok_exists, "HackerNews": _hn_exists}
 
 
 async def check_usernames(username: str, limit: int = 60) -> list[dict]:
