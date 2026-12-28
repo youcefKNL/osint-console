@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.75.0";
+const APP_VERSION = "0.76.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -96,12 +96,11 @@ async function runPersonDeep() {
   setBusy(out, true, "Maigret + Sherlock en parallèle… (jusqu'à ~2 min)");
   const r = await postJSON("/api/osint/usernames_deep", { username: u });
   const found = r.found || [];
-  const rows = found.map((x) =>
-    `<a class="live ok" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">🟢 ${esc(x.site)} <span class="st">${esc((x.sources || []).join("+"))}</span></a>`).join("");
+  const { html, sure, doubt } = deepRows(found);
   const errs = Object.keys(r.errors || {}).length
     ? `<div class="muted" style="margin-top:6px">⚠️ ${Object.entries(r.errors).map(([k, v]) => `${esc(k)} : ${esc(v)}`).join(" · ")}</div>` : "";
-  out.innerHTML = `<div class="block"><h4>🔬 Recherche approfondie — « ${esc(u)} » (${found.length} compte(s))</h4>
-    <div class="live-grid">${rows || '<span class="muted">Aucun compte trouvé.</span>'}</div>${errs}</div>`;
+  out.innerHTML = `<div class="block"><h4>🔬 Recherche approfondie — « ${esc(u)} » (${found.length} — ${sure} fiable(s), ${doubt} à vérifier)</h4>
+    <div class="live-grid">${html || '<span class="muted">Aucun compte trouvé.</span>'}</div>${errs}</div>`;
   const uId = G.add("username", u);
   found.forEach((x) => G.link(uId, G.add("account", x.url, x.site, x.url)));
 }
@@ -255,16 +254,26 @@ async function pivotEmailToPseudo(email, out, eId) {
   await deepPivot(best, out, uId);  // recherche approfondie auto (Maigret + Sherlock)
 }
 
+// Tri des comptes approfondis par fiabilité : confirmé (2 outils) > maigret seul > sherlock seul (douteux).
+function _deepRank(x) { const s = x.sources || []; return s.length >= 2 ? 0 : (s.includes("maigret") ? 1 : 2); }
+function deepRows(found) {
+  const sorted = [...found].sort((a, b) => _deepRank(a) - _deepRank(b) || (a.site || "").localeCompare(b.site || ""));
+  const badge = (x) => { const r = _deepRank(x); return r === 0 ? '<span class="st" style="color:#3ddc84">✓✓ confirmé</span>' : r === 1 ? '<span class="st">maigret</span>' : '<span class="st" style="color:#e6a23c">⚠️ à vérifier</span>'; };
+  const html = sorted.map((x) => `<a class="live ok" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${_deepRank(x) === 2 ? "🟡" : "🟢"} ${esc(x.site)} ${badge(x)}</a>`).join("");
+  const sure = sorted.filter((x) => _deepRank(x) < 2).length;
+  return { html, sure, doubt: sorted.length - sure };
+}
+
 // Recherche approfondie (Maigret + Sherlock) sur un pseudo, ajoutée à un bloc email ; lent (~2 min).
 async function deepPivot(best, out, uId) {
   out.insertAdjacentHTML("beforeend", `<div class="block" id="pivot-deep"><h4>🔬 Recherche approfondie « ${esc(best)} »…</h4><div class="muted">Maigret + Sherlock en parallèle (jusqu'à ~2 min)…</div></div>`);
   let d;
   try { d = await postJSON("/api/osint/usernames_deep", { username: best }); } catch (e) { return; }
   const found = d.found || [];
-  const rows = found.map((x) => `<a class="live ok" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">🟢 ${esc(x.site)} <span class="st">${esc((x.sources || []).join("+"))}</span></a>`).join("");
+  const { html, sure, doubt } = deepRows(found);
   const box = document.getElementById("pivot-deep");
-  if (box) box.innerHTML = `<h4>🔬 Recherche approfondie « ${esc(best)} » (${found.length} compte(s))</h4>
-    <div class="live-grid">${rows || '<span class="muted">Aucun compte trouvé.</span>'}</div>`;
+  if (box) box.innerHTML = `<h4>🔬 Recherche approfondie « ${esc(best)} » (${found.length} — ${sure} fiable(s), ${doubt} à vérifier)</h4>
+    <div class="live-grid">${html || '<span class="muted">Aucun compte trouvé.</span>'}</div>`;
   found.forEach((x) => G.link(uId, G.add("account", x.url, x.site, x.url)));
 }
 async function runBreach() {
