@@ -70,6 +70,7 @@ def test_reliable_checks_guard():
     assert osint._kick_exists("") is None
     assert osint._chesscom_exists("") is None
     assert osint._lichess_exists("") is None
+    assert osint._anilist_exists("") is None
 
 
 def test_watch_cycle_auto_rescan():

@@ -79,6 +79,7 @@ PLATFORMS = {
     "Mixcloud": ("https://www.mixcloud.com/{u}/", "music"),
     "Chess.com": ("https://www.chess.com/member/{u}", "gaming"),
     "Lichess": ("https://lichess.org/@/{u}", "gaming"),
+    "AniList": ("https://anilist.co/user/{u}", "anime"),
     "Letterboxd": ("https://letterboxd.com/{u}/", "social"),
     "Goodreads": ("https://www.goodreads.com/{u}", "social"),
     "About.me": ("https://about.me/{u}", "identity"),
@@ -297,10 +298,27 @@ def _lichess_exists(username: str):
     return False if st == 404 else None
 
 
+def _anilist_exists(username: str):
+    """AniList via l'API GraphQL PUBLIQUE sans clé (POST graphql.anilist.co) : User non nul = présent, 404 = absent."""
+    if not username:
+        return None
+    body = json.dumps({"query": "query($n:String){User(name:$n){id}}", "variables": {"n": username}}).encode()
+    req = urllib.request.Request("https://graphql.anilist.co", data=body,
+                                 headers={**UA, "Content-Type": "application/json", "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            d = json.load(r)
+        return bool((d.get("data") or {}).get("User"))
+    except urllib.error.HTTPError as e:
+        return False if e.code == 404 else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 # Plateformes murées en HTTP générique mais confirmables via une API publique propre.
 _RELIABLE = {"TikTok": _tiktok_exists, "HackerNews": _hn_exists, "Dailymotion": _dailymotion_exists,
              "Mixcloud": _mixcloud_exists, "Kick": _kick_exists, "Chess.com": _chesscom_exists,
-             "Lichess": _lichess_exists}
+             "Lichess": _lichess_exists, "AniList": _anilist_exists}
 
 
 async def check_usernames(username: str, limit: int = 60) -> list[dict]:

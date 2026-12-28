@@ -41,7 +41,10 @@ réseaux réellement murés restent en « à vérifier » (liens cliquables dans
   présent, 404 = absent, exact). Retest app : hikaru → présent, bidon → absent.
 - ~~**Lichess**~~ — ✅ v0.63.0 : API publique sans clé (`lichess.org/api/user/<u>` : 200+username = présent,
   404 = absent, exact). Retest app : thibault → présent, bidon → absent.
-- [ ] À sonder ensuite : 500px, Telegram t.me, Pinterest, Patreon, VSCO, AniList (GraphQL), MyAnimeList… (public sans clé).
+- ~~**AniList**~~ — ✅ v0.64.0 : ajouté au catalogue + API GraphQL publique sans clé (POST graphql.anilist.co,
+  `User(name)` : non nul = présent, 404 = absent, exact). Retest app : Mel → présent, bidon → absent.
+- **MyAnimeList (Jikan)** écarté : api.jikan.moe part en timeout depuis ce réseau (rate-limit datacenter, comme Steam).
+- [ ] À sonder ensuite : 500px, Telegram t.me, Pinterest, Patreon, VSCO, Roblox, Scratch… (public sans clé).
 - Vraiment murés (aucune solution honnête) : Instagram, X/Twitter, Facebook, Twitch, Snapchat →
   restent en « à vérifier » (liens).
 
