@@ -11,3 +11,6 @@ __pycache__/
 *.pyc
 # outils éventuels
 tools/
+
+# binaires OSINT externes (non versionnes)
+/tools/

@@ -116,7 +116,7 @@ Vérifié le 2026-12-28. Seuls les outils **pip purs** s'intègrent automatiquem
 | Outil | Installable ici ? | Où il vit vraiment |
 |---|---|---|
 | Maigret, Sherlock, Holehe | ✅ pip | **intégrés** (v0.66–0.67) |
-| **PhoneInfoga** | ❌ binaire Go (pas de `go`/Docker) | Kali / release GitHub |
+| ~~**PhoneInfoga**~~ ✅ | ⬇️ binaire Windows téléchargé dans `tools/` | **intégré v0.68.0** (bloc téléphone) |
 | **theHarvester** | ❌ le PyPI `theHarvester` est un paquet fantôme vide | Kali (`apt`) / GitHub |
 | **Subfinder, Amass** | ❌ binaires Go | Kali / release GitHub |
 | **ExifTool** | ❌ exe Perl à télécharger | Kali / exe Windows |
@@ -125,5 +125,16 @@ Vérifié le 2026-12-28. Seuls les outils **pip purs** s'intègrent automatiquem
 **Conclusion** : le reste de la liste, c'est l'outillage **Kali** → il vit côté **Hermes (Kali WSL2)**, pas dans ce venv Windows.
 Trois voies possibles, à trancher avec l'utilisateur :
 - **A.** L'app appelle ces outils **dans Kali via WSL** (`wsl -d … theharvester …`) — nécessite qu'ils soient installés dans Hermes.
-- **B.** Télécharger les **binaires officiels** (PhoneInfoga/Subfinder/Amass/ExifTool ont des builds Windows) — nécessite l'accord explicite (téléchargement d'exécutables).
+- **B.** Télécharger les **binaires officiels** (PhoneInfoga/Subfinder/Amass/ExifTool ont des builds Windows) — nécessite l'accord explicite (téléchargement d'exécutables). **← voie choisie.**
 - **C.** Garder l'app aux outils pip (fait) et utiliser les outils Kali en **standalone** dans Hermes.
+
+### Binaires externes (`tools/`, gitignorés — à retélécharger par machine)
+
+Le code cherche chaque binaire dans `tools/<nom>/<nom>.exe` (sinon le PATH / Kali). Les binaires ne sont **pas versionnés**.
+
+| Outil | Source officielle |
+|---|---|
+| PhoneInfoga | `github.com/sundowndev/phoneinfoga` → releases → `phoneinfoga_Windows_x86_64.tar.gz` → `tools/phoneinfoga/phoneinfoga.exe` |
+| Subfinder | `github.com/projectdiscovery/subfinder` → releases (zip Windows) → `tools/subfinder/subfinder.exe` |
+| Amass | `github.com/owasp-amass/amass` → releases (zip Windows) → `tools/amass/amass.exe` |
+| ExifTool | `exiftool.org` → Windows exe → `tools/exiftool/exiftool.exe` |

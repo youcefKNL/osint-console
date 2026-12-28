@@ -413,6 +413,49 @@ async def _run_sherlock(username: str, timeout: int) -> list[tuple[str, str]]:
         shutil.rmtree(out, ignore_errors=True)
 
 
+def _bin_path(name: str):
+    """Binaire externe : cherche tools/<name>/<name>[.exe] (téléchargé), sinon le PATH (Kali). None si absent."""
+    exe = name + (".exe" if os.name == "nt" else "")
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    local = os.path.join(root, "tools", name, exe)
+    if os.path.exists(local):
+        return local
+    return shutil.which(name)
+
+
+def _parse_phoneinfoga(text: str) -> list[dict]:
+    """Sortie `phoneinfoga scan` → [{category, url}] : catégorie = en-tête de section, URL = ligne « URL: … »."""
+    out, cat = [], ""
+    for raw in (text or "").splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith("URL:"):
+            out.append({"category": cat, "url": line[4:].strip()})
+        elif line.startswith("Results for"):
+            cat = line[len("Results for"):].strip()
+        elif line.endswith(":"):
+            cat = line[:-1].strip()
+    return out
+
+
+async def phoneinfoga_scan(number: str, timeout: int = 60) -> dict:
+    """PhoneInfoga (binaire) : liens OSINT catégorisés pour un numéro. Keyless, ne fait que des URLs de recherche."""
+    number = (number or "").strip()
+    if not number:
+        return {"number": number, "links": [], "error": ""}
+    exe = _bin_path("phoneinfoga")
+    if not exe:
+        return {"number": number, "links": [], "error": "binaire phoneinfoga absent (tools/phoneinfoga/)"}
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            exe, "scan", "-n", number, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        so, _ = await asyncio.wait_for(proc.communicate(), timeout)
+        return {"number": number, "links": _parse_phoneinfoga(so.decode("utf-8", "replace")), "error": ""}
+    except Exception as e:  # noqa: BLE001
+        return {"number": number, "links": [], "error": str(e)}
+
+
 def _parse_holehe_stdout(text: str) -> list[str]:
     """Sortie `holehe --only-used` → liste des sites (lignes « [+] domaine ») où l'email est inscrit."""
     out = []

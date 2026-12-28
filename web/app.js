@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.67.0";
+const APP_VERSION = "0.68.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -475,6 +475,21 @@ async function uploadMeta(url, file, out) {
 }
 
 /* ───────── Téléphone (hors-ligne) ───────── */
+async function runPhoneInfoga() {
+  const n = $("tel-val").value.trim();
+  const out = $("tel-out");
+  if (!n) { $("tel-val").focus(); return; }
+  setBusy(out, true, "PhoneInfoga…");
+  const r = await postJSON("/api/osint/phoneinfoga", { number: n });
+  if (r.error) { out.innerHTML = `<div class="warn">${esc(r.error)}</div>`; return; }
+  const links = r.links || [];
+  const byCat = {};
+  links.forEach((l) => { (byCat[l.category] = byCat[l.category] || []).push(l.url); });
+  const blocks = Object.entries(byCat).map(([cat, urls]) =>
+    `<div class="block"><h4>${esc(cat)}</h4><div class="chips">${urls.map((u, i) =>
+      `<a class="chip" href="${esc(u)}" target="_blank" rel="noopener noreferrer">🔗 ${i + 1}</a>`).join("")}</div></div>`).join("");
+  out.innerHTML = `<div class="block"><h4>🔭 PhoneInfoga — ${esc(n)} (${links.length} lien(s))</h4></div>${blocks || '<div class="muted">Aucun lien.</div>'}`;
+}
 async function runPhone() {
   const n = $("tel-val").value.trim();
   const out = $("tel-out");
@@ -780,7 +795,7 @@ window.addEventListener("DOMContentLoaded", () => {
   $("pw-go").onclick = runPwned; bindEnter("pw-val", runPwned);
   $("d-go").onclick = runDomain; bindEnter("d-val", runDomain);
   $("i-go").onclick = runIp; bindEnter("i-val", runIp);
-  $("tel-go").onclick = runPhone; bindEnter("tel-val", runPhone);
+  $("tel-go").onclick = runPhone; bindEnter("tel-val", runPhone); $("tel-pi").onclick = runPhoneInfoga;
   $("btc-go").onclick = runBitcoin; bindEnter("btc-val", runBitcoin);
   $("co-go").onclick = runCompany; bindEnter("co-val", runCompany);
   $("rep-go").onclick = runReport; bindEnter("rep-val", runReport);

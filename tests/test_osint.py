@@ -93,6 +93,18 @@ def test_deep_usernames_parsers_et_fusion():
     assert gh["sources"] == ["maigret", "sherlock"]  # les 2 outils l'ont trouvé
 
 
+def test_parse_phoneinfoga():
+    # Catégorie = en-tête de section ; on ne garde que les lignes URL.
+    txt = ("Results for googlesearch\n"
+           "Social media:\n\tURL: https://g/a\n\tURL: https://g/b\n"
+           "Disposable providers:\n\tURL: https://g/c\n")
+    got = osint._parse_phoneinfoga(txt)
+    assert got == [{"category": "Social media", "url": "https://g/a"},
+                   {"category": "Social media", "url": "https://g/b"},
+                   {"category": "Disposable providers", "url": "https://g/c"}]
+    assert osint._parse_phoneinfoga("") == []
+
+
 def test_parse_holehe_stdout():
     # Ne garde que les lignes « [+] » (sites inscrits), ignore [-]/[x] et le bruit.
     txt = "banner\n[+] flickr.com\n[-] adobe.com\n[x] rate.limited\n[+] lastpass.com\n"

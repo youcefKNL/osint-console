@@ -193,6 +193,12 @@ async def api_breaches(req: EmailReq) -> dict:
     return await osint.email_breaches(req.email.strip())
 
 
+@app.post("/api/osint/phoneinfoga")
+async def api_phoneinfoga(req: PhoneReq) -> dict:
+    """PhoneInfoga (binaire) : liens OSINT catégorisés pour un numéro."""
+    return await osint.phoneinfoga_scan(req.number.strip())
+
+
 @app.post("/api/osint/holehe")
 async def api_holehe(req: EmailReq) -> dict:
     """Holehe : sites où l'email est inscrit (lent, ~1-2 min)."""
