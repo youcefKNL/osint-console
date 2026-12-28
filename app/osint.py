@@ -244,8 +244,22 @@ def _dailymotion_exists(username: str):
     return False if st == 404 else None
 
 
+def _mixcloud_exists(username: str):
+    """Mixcloud via l'API PUBLIQUE sans clé (api.mixcloud.com/<u>/) : 200+username = présent, 404 = absent."""
+    if not username:
+        return None
+    try:
+        d, st = _http_json("https://api.mixcloud.com/" + urllib.parse.quote(username) + "/", timeout=10)
+    except Exception:  # noqa: BLE001
+        return None
+    if st == 200 and isinstance(d, dict) and d.get("username"):
+        return True
+    return False if st == 404 else None
+
+
 # Plateformes murées en HTTP générique mais confirmables via une API publique propre.
-_RELIABLE = {"TikTok": _tiktok_exists, "HackerNews": _hn_exists, "Dailymotion": _dailymotion_exists}
+_RELIABLE = {"TikTok": _tiktok_exists, "HackerNews": _hn_exists,
+             "Dailymotion": _dailymotion_exists, "Mixcloud": _mixcloud_exists}
 
 
 async def check_usernames(username: str, limit: int = 60) -> list[dict]:

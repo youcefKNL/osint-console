@@ -30,7 +30,10 @@ réseaux réellement murés restent en « à vérifier » (liens cliquables dans
 - Testées sans solution keyless (restent « à vérifier ») : **Last.fm / Imgur / Giphy** (page répond 200
   à tout pseudo, API officielle exige une clé) ; **Steam** (`?xml=1` rate-limité 429 depuis datacenter,
   non fiable ici) ; **Spotify** (bloqué). **SoundCloud** marche déjà via la sonde générique.
-- [ ] À sonder ensuite : Flickr, 500px, Mixcloud, Bandcamp, Behance… (endpoint public sans clé seulement).
+- ~~**Mixcloud**~~ — ✅ v0.60.0 : API publique sans clé (`api.mixcloud.com/<u>/` : 200+username = présent,
+  404 = absent). Retest app : spartacus → présent, bidon → absent.
+- Behance écarté : page HTML (pas de JSON public exploitable sans clé).
+- [ ] À sonder ensuite : Flickr, 500px, Bandcamp, Vimeo (bon endpoint), Telegram… (public sans clé seulement).
 - Vraiment murés (aucune solution honnête) : Instagram, X/Twitter, Facebook, Twitch, Snapchat →
   restent en « à vérifier » (liens).
 
