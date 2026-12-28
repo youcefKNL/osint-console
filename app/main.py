@@ -193,6 +193,12 @@ async def api_breaches(req: EmailReq) -> dict:
     return await osint.email_breaches(req.email.strip())
 
 
+@app.post("/api/osint/theharvester")
+async def api_theharvester(req: DomainReq) -> dict:
+    """theHarvester (Kali WSL) : emails + hôtes d'un domaine (lent, ~1-3 min)."""
+    return await osint.theharvester_scan(req.domain.strip())
+
+
 @app.post("/api/osint/subfinder")
 async def api_subfinder(req: DomainReq) -> dict:
     """Subfinder (binaire) : sous-domaines passifs (lent, ~1 min)."""

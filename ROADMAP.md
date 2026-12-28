@@ -59,7 +59,11 @@ réseaux réellement murés restent en « à vérifier » (liens cliquables dans
   complètes (`-json -G -n`), raccourci carte si GPS (clé Composite:GPSLatitude). Testé app : image GPS → 37 champs
   + GPS 48.8584/2.2945, texte → 15 champs. Parseur pur testé.
 - ⚠️ **Amass** écarté : v5 = moteur + base SQLite (pas un stdout simple), redondant avec Subfinder → à faire côté Kali.
-- ⚠️ **theHarvester, SpiderFoot** : pas de binaire Windows simple → outils **Kali** (côté Hermes). Fin du vivier intégrable ici.
+- ~~**theHarvester**~~ — ✅ v0.71.0 : appelé **dans Kali WSL (Hermes)** via `_run_wsl` (distro kali-linux, user sefyu).
+  Bloc domaine, bouton « 🌾 theHarvester » → `POST /api/osint/theharvester` → emails + hôtes. Parseur pur testé.
+  Plomberie WSL validée via l'app (`whoami`→sefyu) ; erreur propre si l'outil n'est pas installé.
+  **Prérequis** : `wsl -d kali-linux -u sefyu -- sudo apt install -y theharvester` (sudo = mot de passe utilisateur).
+- [ ] **SpiderFoot** : même voie WSL, à faire ensuite (`apt install spiderfoot`, mode CLI `-s <cible> -o json`).
   cette machine Windows (binaires Go / apt Kali / exe à télécharger). Ce sont des outils **Kali → côté Hermes**.
   Voir OUTILS_OSINT.md § « Réalité d'installation » : voie A (WSL), B (binaires, accord requis) ou C (standalone Kali).
   Décision utilisateur requise avant de continuer la boucle d'intégration.

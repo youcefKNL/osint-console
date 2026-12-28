@@ -456,6 +456,61 @@ async def phoneinfoga_scan(number: str, timeout: int = 60) -> dict:
         return {"number": number, "links": [], "error": str(e)}
 
 
+# --- Outils Kali appelés dans WSL (Hermes) : theHarvester, SpiderFoot ------------------------------
+_WSL_DISTRO = "kali-linux"   # Hermes = Kali WSL2
+_WSL_USER = "sefyu"
+
+
+async def _run_wsl(argv: list, timeout: int):
+    """Lance une commande DANS la Kali WSL (Hermes). Retourne (returncode, stdout, stderr)."""
+    if not shutil.which("wsl") and not shutil.which("wsl.exe"):
+        return 127, "", "wsl absent"
+    proc = await asyncio.create_subprocess_exec(
+        "wsl.exe", "-d", _WSL_DISTRO, "-u", _WSL_USER, "--", *argv,
+        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+    so, se = await asyncio.wait_for(proc.communicate(), timeout)
+    dec = lambda b: b.decode("utf-8", "replace").replace("\x00", "")
+    return proc.returncode, dec(so), dec(se)
+
+
+def _parse_theharvester(text: str) -> dict:
+    """Sortie stdout de theHarvester → {emails, hosts} (sections « [*] Emails found », « [*] Hosts found »)."""
+    emails, hosts, section = [], [], None
+    for raw in (text or "").splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        low = line.lower()
+        if low.startswith("[*] emails found") or low.startswith("[*] emails"):
+            section = "emails"; continue
+        if low.startswith("[*] hosts found") or low.startswith("[*] hosts"):
+            section = "hosts"; continue
+        if line.startswith("["):          # autre section → on sort
+            section = None; continue
+        if set(line) <= set("-"):          # ligne de tirets
+            continue
+        if section == "emails" and "@" in line:
+            emails.append(line)
+        elif section == "hosts" and "." in line:
+            hosts.append(line.split(":")[0])
+    return {"emails": sorted(set(emails)), "hosts": sorted(set(hosts))}
+
+
+async def theharvester_scan(domain: str, timeout: int = 180) -> dict:
+    """theHarvester (dans Kali WSL) : emails + hôtes d'un domaine via sources publiques."""
+    domain = (domain or "").strip().lower()
+    if not domain or "." not in domain:
+        return {"domain": domain, "emails": [], "hosts": [], "error": ""}
+    try:
+        rc, so, se = await _run_wsl(["theHarvester", "-d", domain, "-b", "crtsh,bing,duckduckgo,otx,hackertarget"], timeout)
+    except Exception as e:  # noqa: BLE001
+        return {"domain": domain, "emails": [], "hosts": [], "error": str(e)}
+    if rc == 127 or "command not found" in se.lower():
+        return {"domain": domain, "emails": [], "hosts": [], "error": "theHarvester non installé dans Kali (apt install theharvester)"}
+    out = _parse_theharvester(so)
+    return {"domain": domain, "emails": out["emails"], "hosts": out["hosts"], "error": ""}
+
+
 def _parse_exiftool_json(text: str) -> dict:
     """Sortie `exiftool -json` (tableau d'un objet) → dict des métadonnées (sans SourceFile)."""
     try:

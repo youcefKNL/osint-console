@@ -117,7 +117,7 @@ Vérifié le 2026-12-28. Seuls les outils **pip purs** s'intègrent automatiquem
 |---|---|---|
 | Maigret, Sherlock, Holehe | ✅ pip | **intégrés** (v0.66–0.67) |
 | ~~**PhoneInfoga**~~ ✅ | ⬇️ binaire Windows téléchargé dans `tools/` | **intégré v0.68.0** (bloc téléphone) |
-| **theHarvester** | ❌ le PyPI `theHarvester` est un paquet fantôme vide | Kali (`apt`) / GitHub |
+| ~~**theHarvester**~~ ✅ | 🐧 appelé dans Kali WSL (Hermes) | **intégré v0.71.0** (bloc domaine) — nécessite `apt install theharvester` |
 | ~~**Subfinder**~~ ✅ | ⬇️ binaire Windows dans `tools/` | **intégré v0.69.0** (bloc domaine) |
 | **Amass** | ❌ binaire Go | Kali / release GitHub |
 | ~~**ExifTool**~~ ✅ | ⬇️ via winget (OliverBetz.ExifTool) dans `tools/` | **intégré v0.70.0** (bloc image, tout fichier) |

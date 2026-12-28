@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.70.0";
+const APP_VERSION = "0.71.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -348,6 +348,21 @@ async function runPwned() {
 }
 
 /* ───────── Domaine ───────── */
+async function runHarvester() {
+  const d = $("d-val").value.trim();
+  const out = $("d-out");
+  if (!d) { $("d-val").focus(); return; }
+  setBusy(out, true, "theHarvester (Kali WSL)… (~1-3 min)");
+  const r = await postJSON("/api/osint/theharvester", { domain: d });
+  if (r.error) { out.innerHTML = `<div class="warn">${esc(r.error)}</div>`; return; }
+  const emails = r.emails || [], hosts = r.hosts || [];
+  const eRows = emails.map((e) => `<span class="chip">✉️ ${esc(e)}</span>`).join("");
+  const hRows = hosts.map((h) => `<div class="hostrow"><a href="https://${esc(h)}" target="_blank" rel="noopener noreferrer">${esc(h)}</a></div>`).join("");
+  out.innerHTML = `<div class="block"><h4>🌾 theHarvester — ${esc(d)} (${emails.length} email(s), ${hosts.length} hôte(s))</h4>`
+    + (emails.length ? `<div class="chips">${eRows}</div>` : "")
+    + (hRows || (emails.length ? "" : '<div class="muted">Rien trouvé.</div>')) + `</div>`;
+  if (emails.length || hosts.length) { const dId = G.add("domain", d); emails.forEach((e) => G.link(dId, G.add("email", e))); hosts.forEach((h) => G.link(dId, G.add("domain", h))); }
+}
 async function runSubfinder() {
   const d = $("d-val").value.trim();
   const out = $("d-out");
@@ -822,7 +837,7 @@ window.addEventListener("DOMContentLoaded", () => {
   $("p-go").onclick = runPerson; $("p-live").onclick = runPersonLive; $("p-deep").onclick = runPersonDeep;
   $("b-go").onclick = runBreach; bindEnter("b-email", runBreach); $("b-holehe").onclick = runHolehe;
   $("pw-go").onclick = runPwned; bindEnter("pw-val", runPwned);
-  $("d-go").onclick = runDomain; bindEnter("d-val", runDomain); $("d-subfinder").onclick = runSubfinder;
+  $("d-go").onclick = runDomain; bindEnter("d-val", runDomain); $("d-subfinder").onclick = runSubfinder; $("d-harvester").onclick = runHarvester;
   $("i-go").onclick = runIp; bindEnter("i-val", runIp);
   $("tel-go").onclick = runPhone; bindEnter("tel-val", runPhone); $("tel-pi").onclick = runPhoneInfoga;
   $("btc-go").onclick = runBitcoin; bindEnter("btc-val", runBitcoin);

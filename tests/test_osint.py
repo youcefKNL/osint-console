@@ -93,6 +93,20 @@ def test_deep_usernames_parsers_et_fusion():
     assert gh["sources"] == ["maigret", "sherlock"]  # les 2 outils l'ont trouvé
 
 
+def test_parse_theharvester():
+    # Sections emails/hosts ; ignore tirets et autres sections ; hôte sans le :IP ; dédup+tri.
+    txt = ("[*] Target: exemple.fr\n"
+           "[*] Emails found: 2\n------------------\n"
+           "a@exemple.fr\nb@exemple.fr\n"
+           "[*] Hosts found: 3\n------------------\n"
+           "www.exemple.fr:1.2.3.4\nmail.exemple.fr\nwww.exemple.fr:1.2.3.4\n"
+           "[*] Autre section\nbruit\n")
+    got = osint._parse_theharvester(txt)
+    assert got["emails"] == ["a@exemple.fr", "b@exemple.fr"]
+    assert got["hosts"] == ["mail.exemple.fr", "www.exemple.fr"]
+    assert osint._parse_theharvester("") == {"emails": [], "hosts": []}
+
+
 def test_parse_exiftool_json():
     # Tableau d'un objet → dict, SourceFile retiré ; entrée non-JSON → {}.
     txt = '[{"SourceFile":"x.jpg","EXIF:Make":"Canon","GPS:GPSLatitude":48.8}]'
