@@ -93,6 +93,13 @@ def test_deep_usernames_parsers_et_fusion():
     assert gh["sources"] == ["maigret", "sherlock"]  # les 2 outils l'ont trouvé
 
 
+def test_parse_holehe_stdout():
+    # Ne garde que les lignes « [+] » (sites inscrits), ignore [-]/[x] et le bruit.
+    txt = "banner\n[+] flickr.com\n[-] adobe.com\n[x] rate.limited\n[+] lastpass.com\n"
+    assert osint._parse_holehe_stdout(txt) == ["flickr.com", "lastpass.com"]
+    assert osint._parse_holehe_stdout("") == []
+
+
 def test_watch_cycle_auto_rescan():
     # _watch_cycle : désactivé (0) → pas de scan, délai 60 s ; activé + cible → scan, délai = heures×3600.
     import asyncio, tempfile, os as _os

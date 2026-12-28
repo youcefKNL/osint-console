@@ -193,6 +193,12 @@ async def api_breaches(req: EmailReq) -> dict:
     return await osint.email_breaches(req.email.strip())
 
 
+@app.post("/api/osint/holehe")
+async def api_holehe(req: EmailReq) -> dict:
+    """Holehe : sites où l'email est inscrit (lent, ~1-2 min)."""
+    return await osint.holehe_email(req.email.strip())
+
+
 @app.post("/api/osint/github-by-email")
 def api_github_by_email(req: EmailReq) -> dict:
     """Retrouve un compte GitHub à partir d'un email (profil public ou commits)."""

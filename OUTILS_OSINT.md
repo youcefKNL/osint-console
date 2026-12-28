@@ -38,7 +38,7 @@ Légende priorité : **T1** = branchement facile, keyless, légitime · **T2** =
 
 | Outil | Rôle | Source | Fit |
 |---|---|---|---|
-| **Holehe** | Un email → sur quels sites il est **inscrit** (via flux reset/signup publics) | GitHub / pip | **T1** ⭐ (keyless, idéal, complète nos breaches) |
+| ~~**Holehe**~~ ✅ | Un email → sites où il est **inscrit** | GitHub / pip | ✅ **intégré v0.67.0** (bloc email) |
 | **Mosint** | OSINT email agrégé (fuites, réseaux, DNS) | GitHub | T2 (certaines sources à clé) |
 | **h8mail** | Chasse aux fuites d'email | GitHub / pip | T2 (sources premium à clé) |
 | **EmailRep** | Réputation d'un email | API | T2 (clé) |

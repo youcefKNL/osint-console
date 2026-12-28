@@ -44,6 +44,13 @@ réseaux réellement murés restent en « à vérifier » (liens cliquables dans
 - ~~**AniList**~~ — ✅ v0.64.0 : ajouté au catalogue + API GraphQL publique sans clé (POST graphql.anilist.co,
   `User(name)` : non nul = présent, 404 = absent, exact). Retest app : Mel → présent, bidon → absent.
 - **MyAnimeList (Jikan)** écarté : api.jikan.moe part en timeout depuis ce réseau (rate-limit datacenter, comme Steam).
+## 🧰 Intégration d'outils OSINT existants (boucle)
+
+- ~~**Holehe**~~ — ✅ v0.67.0 : bloc email, bouton « 🔎 Comptes liés ». `POST /api/osint/holehe` lance holehe
+  (`--only-used`, parse stdout, pas de fichier → email non écrit sur disque). Testé app : test@gmail.com → 10 sites,
+  bidon → 1 (comportement propre de holehe, pas un faux positif de parsing). Parseur pur testé. Dép ajoutée.
+- [ ] Suite : PhoneInfoga, theHarvester, Subfinder, Amass, ExifTool, SpiderFoot (voir OUTILS_OSINT.md).
+
 ## 🔬 Recherche approfondie — on réutilise les outils OSINT existants (v0.66.0)
 
 Plutôt que maintenir une liste de sites à la main, le bloc « Personne » a un bouton **🔬 Recherche approfondie**

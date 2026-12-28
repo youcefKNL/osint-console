@@ -413,6 +413,34 @@ async def _run_sherlock(username: str, timeout: int) -> list[tuple[str, str]]:
         shutil.rmtree(out, ignore_errors=True)
 
 
+def _parse_holehe_stdout(text: str) -> list[str]:
+    """Sortie `holehe --only-used` → liste des sites (lignes « [+] domaine ») où l'email est inscrit."""
+    out = []
+    for line in (text or "").splitlines():
+        line = line.strip()
+        if line.startswith("[+]"):
+            site = line[3:].strip()
+            if site:
+                out.append(site)
+    return out
+
+
+async def holehe_email(email: str, timeout: int = 120) -> dict:
+    """Holehe : un email → sites où il est inscrit (flux reset/signup publics, sans clé).
+    On lit stdout (pas de CSV) pour ne pas écrire l'email dans un fichier."""
+    email = (email or "").strip()
+    if not email or "@" not in email:
+        return {"email": email, "sites": [], "error": ""}
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            _tool_path("holehe"), email, "--only-used", "--no-color", "--no-clear",
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        so, _ = await asyncio.wait_for(proc.communicate(), timeout)
+        return {"email": email, "sites": _parse_holehe_stdout(so.decode("utf-8", "replace")), "error": ""}
+    except Exception as e:  # noqa: BLE001
+        return {"email": email, "sites": [], "error": str(e)}
+
+
 async def deep_usernames(username: str, timeout: int = 150) -> dict:
     """Maigret + Sherlock en parallèle, comptes trouvés fusionnés.
     shortcut: maigret plafonné à --top-sites 500 pour rester sous ~2 min ; retirer le cap si on veut l'exhaustif."""

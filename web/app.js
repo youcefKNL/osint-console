@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.66.0";
+const APP_VERSION = "0.67.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -213,6 +213,19 @@ async function runPersonLive() {
 
 /* ───────── Fuites email ───────── */
 let breachSeq = 0;
+async function runHolehe() {
+  const email = $("b-email").value.trim();
+  const out = $("b-out");
+  if (!email) { $("b-email").focus(); return; }
+  setBusy(out, true, "Holehe — recherche des comptes liés… (~1-2 min)");
+  const r = await postJSON("/api/osint/holehe", { email });
+  const sites = r.sites || [];
+  const chips = sites.map((s) => `<span class="chip">🟢 ${esc(s)}</span>`).join("");
+  const err = r.error ? `<div class="muted" style="margin-top:6px">⚠️ ${esc(r.error)}</div>` : "";
+  out.innerHTML = `<div class="block"><h4>🔎 Comptes liés à « ${esc(email)} » (${sites.length})</h4>
+    <div class="chips">${chips || '<span class="muted">Aucun site inscrit détecté.</span>'}</div>${err}</div>`;
+  if (sites.length) { const eId = G.add("email", email); sites.forEach((s) => G.link(eId, G.add("account", s, s))); }
+}
 async function runBreach() {
   const email = $("b-email").value.trim();
   const out = $("b-out");
@@ -763,7 +776,7 @@ window.addEventListener("DOMContentLoaded", () => {
     a.href = c.toDataURL("image/png"); a.download = "graphe-osint.png"; a.click();
   };
   $("p-go").onclick = runPerson; $("p-live").onclick = runPersonLive; $("p-deep").onclick = runPersonDeep;
-  $("b-go").onclick = runBreach; bindEnter("b-email", runBreach);
+  $("b-go").onclick = runBreach; bindEnter("b-email", runBreach); $("b-holehe").onclick = runHolehe;
   $("pw-go").onclick = runPwned; bindEnter("pw-val", runPwned);
   $("d-go").onclick = runDomain; bindEnter("d-val", runDomain);
   $("i-go").onclick = runIp; bindEnter("i-val", runIp);
