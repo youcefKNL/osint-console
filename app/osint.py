@@ -25,6 +25,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import urllib.error
 import urllib.parse
@@ -333,6 +334,99 @@ def _anilist_exists(username: str):
 _RELIABLE = {"TikTok": _tiktok_exists, "HackerNews": _hn_exists, "Dailymotion": _dailymotion_exists,
              "Mixcloud": _mixcloud_exists, "Kick": _kick_exists, "Chess.com": _chesscom_exists,
              "Lichess": _lichess_exists, "AniList": _anilist_exists, "Scratch": _scratch_exists}
+
+
+# --- Recherche approfondie : on réutilise les outils OSINT existants (Maigret + Sherlock) ---------
+# Plutôt que de maintenir une liste de sites à la main, on lance les 2 outils en parallèle et on
+# fusionne les comptes TROUVÉS (union, dédup par site). Chacun couvre des sites que l'autre rate.
+
+def _tool_path(name: str) -> str:
+    """Chemin de l'exécutable installé dans le venv (Scripts/ sous Windows, bin/ sinon)."""
+    d = os.path.dirname(sys.executable)
+    exe = os.path.join(d, name + (".exe" if os.name == "nt" else ""))
+    return exe if os.path.exists(exe) else name
+
+
+def _parse_maigret_report(report: dict) -> list[tuple[str, str]]:
+    """report_<u>_simple.json de Maigret → [(site, url)] des comptes revendiqués.
+    Le nom du site est la clé du dict (info["site"] est un OBJET, pas une chaîne)."""
+    out = []
+    for name, info in (report or {}).items():
+        st = info.get("status") or {}
+        if st.get("status") == "Claimed":
+            out.append((st.get("site_name") or name, info.get("url_user") or st.get("url") or ""))
+    return out
+
+
+def _parse_sherlock_stdout(text: str) -> list[tuple[str, str]]:
+    """Sortie `--print-found` de Sherlock → [(site, url)]. Lignes « [+] Site: URL »."""
+    out = []
+    for line in (text or "").splitlines():
+        line = line.strip()
+        if line.startswith("[+]") and ":" in line:
+            site, url = line[3:].strip().split(":", 1)
+            out.append((site.strip(), url.strip()))
+    return out
+
+
+def _merge_found(*lists_with_source: tuple[str, list]) -> list[dict]:
+    """Fusionne les listes [(site,url)] de plusieurs outils en dédupant par site (clé insensible à la casse)."""
+    found: dict[str, dict] = {}
+    for source, items in lists_with_source:
+        for site, url in items:
+            e = found.setdefault(site.lower(), {"site": site, "url": url, "sources": []})
+            if not e["url"]:
+                e["url"] = url
+            if source not in e["sources"]:
+                e["sources"].append(source)
+    return sorted(found.values(), key=lambda x: x["site"].lower())
+
+
+async def _run_maigret(username: str, timeout: int) -> list[tuple[str, str]]:
+    out = tempfile.mkdtemp(prefix="maigret_")
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            _tool_path("maigret"), username, "--no-recursion", "--no-extracting",
+            "--json", "simple", "--folderoutput", out, "--no-progressbar",
+            "--top-sites", "500", "--timeout", "15",
+            stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+        await asyncio.wait_for(proc.communicate(), timeout)
+        f = os.path.join(out, "report_%s_simple.json" % username)
+        if not os.path.exists(f):
+            return []
+        with open(f, encoding="utf-8") as fh:
+            return _parse_maigret_report(json.load(fh))
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+
+
+async def _run_sherlock(username: str, timeout: int) -> list[tuple[str, str]]:
+    out = tempfile.mkdtemp(prefix="sherlock_")
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            _tool_path("sherlock"), username, "--print-found", "--no-color",
+            "--timeout", "15", "--folderoutput", out,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        so, _ = await asyncio.wait_for(proc.communicate(), timeout)
+        return _parse_sherlock_stdout(so.decode("utf-8", "replace"))
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+
+
+async def deep_usernames(username: str, timeout: int = 150) -> dict:
+    """Maigret + Sherlock en parallèle, comptes trouvés fusionnés.
+    shortcut: maigret plafonné à --top-sites 500 pour rester sous ~2 min ; retirer le cap si on veut l'exhaustif."""
+    username = (username or "").strip()
+    if not username:
+        return {"username": "", "found": [], "errors": {}}
+    m, s = await asyncio.gather(_run_maigret(username, timeout), _run_sherlock(username, timeout),
+                                return_exceptions=True)
+    errors = {}
+    if isinstance(m, Exception):
+        errors["maigret"] = str(m); m = []
+    if isinstance(s, Exception):
+        errors["sherlock"] = str(s); s = []
+    return {"username": username, "found": _merge_found(("maigret", m), ("sherlock", s)), "errors": errors}
 
 
 async def check_usernames(username: str, limit: int = 60) -> list[dict]:

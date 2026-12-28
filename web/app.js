@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.65.0";
+const APP_VERSION = "0.66.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -88,6 +88,22 @@ async function runPerson() {
   out.innerHTML = h || `<div class="muted">Aucune piste.</div>`;
   const seeds = [["email", body.email], ["username", body.username], ["domain", body.domain]].filter(([, v]) => v);
   if (seeds.length) { const hub = G.add(seeds[0][0], seeds[0][1]); seeds.slice(1).forEach(([t, v]) => G.link(hub, G.add(t, v))); }
+}
+async function runPersonDeep() {
+  const u = $("p-username").value.trim();
+  const out = $("p-out");
+  if (!u) { $("p-username").focus(); return; }
+  setBusy(out, true, "Maigret + Sherlock en parallèle… (jusqu'à ~2 min)");
+  const r = await postJSON("/api/osint/usernames_deep", { username: u });
+  const found = r.found || [];
+  const rows = found.map((x) =>
+    `<a class="live ok" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">🟢 ${esc(x.site)} <span class="st">${esc((x.sources || []).join("+"))}</span></a>`).join("");
+  const errs = Object.keys(r.errors || {}).length
+    ? `<div class="muted" style="margin-top:6px">⚠️ ${Object.entries(r.errors).map(([k, v]) => `${esc(k)} : ${esc(v)}`).join(" · ")}</div>` : "";
+  out.innerHTML = `<div class="block"><h4>🔬 Recherche approfondie — « ${esc(u)} » (${found.length} compte(s))</h4>
+    <div class="live-grid">${rows || '<span class="muted">Aucun compte trouvé.</span>'}</div>${errs}</div>`;
+  const uId = G.add("username", u);
+  found.forEach((x) => G.link(uId, G.add("account", x.url, x.site, x.url)));
 }
 async function runPersonLive() {
   const u = $("p-username").value.trim();
@@ -746,7 +762,7 @@ window.addEventListener("DOMContentLoaded", () => {
     const a = document.createElement("a");
     a.href = c.toDataURL("image/png"); a.download = "graphe-osint.png"; a.click();
   };
-  $("p-go").onclick = runPerson; $("p-live").onclick = runPersonLive;
+  $("p-go").onclick = runPerson; $("p-live").onclick = runPersonLive; $("p-deep").onclick = runPersonDeep;
   $("b-go").onclick = runBreach; bindEnter("b-email", runBreach);
   $("pw-go").onclick = runPwned; bindEnter("pw-val", runPwned);
   $("d-go").onclick = runDomain; bindEnter("d-val", runDomain);

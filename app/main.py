@@ -151,6 +151,12 @@ async def api_usernames(req: UserReq) -> dict:
     return {"username": req.username, "results": await osint.check_usernames(req.username)}
 
 
+@app.post("/api/osint/usernames_deep")
+async def api_usernames_deep(req: UserReq) -> dict:
+    """Recherche approfondie : Maigret + Sherlock en parallèle, comptes trouvés fusionnés (lent, jusqu'à ~2 min)."""
+    return await osint.deep_usernames(req.username)
+
+
 @app.post("/api/osint/phone")
 def api_phone(req: PhoneReq) -> dict:
     """Analyse d'un numéro de téléphone (hors-ligne)."""

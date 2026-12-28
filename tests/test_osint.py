@@ -74,6 +74,25 @@ def test_reliable_checks_guard():
     assert osint._scratch_exists("") is None
 
 
+def test_deep_usernames_parsers_et_fusion():
+    # Parsing Maigret/Sherlock + fusion : union dédupliquée par site, sources cumulées.
+    # info["site"] est un OBJET (comme dans le vrai rapport Maigret) : le nom vient de la clé / status.site_name.
+    maigret_report = {
+        "GitHub": {"site": {"name": "GitHub"}, "url_user": "https://github.com/bob",
+                   "status": {"status": "Claimed", "site_name": "GitHub"}},
+        "Absent": {"site": {"name": "Absent"}, "url_user": "", "status": {"status": "Available"}},
+    }
+    assert osint._parse_maigret_report(maigret_report) == [("GitHub", "https://github.com/bob")]
+    sher = "[+] GitHub: https://www.github.com/bob\n[+] Reddit: https://www.reddit.com/user/bob\n[-] X: nope"
+    assert osint._parse_sherlock_stdout(sher) == [("GitHub", "https://www.github.com/bob"),
+                                                  ("Reddit", "https://www.reddit.com/user/bob")]
+    merged = osint._merge_found(("maigret", [("GitHub", "https://github.com/bob")]),
+                                ("sherlock", [("GitHub", "https://www.github.com/bob"), ("Reddit", "r")]))
+    assert [m["site"] for m in merged] == ["GitHub", "Reddit"]  # dédup GitHub, trié
+    gh = next(m for m in merged if m["site"] == "GitHub")
+    assert gh["sources"] == ["maigret", "sherlock"]  # les 2 outils l'ont trouvé
+
+
 def test_watch_cycle_auto_rescan():
     # _watch_cycle : désactivé (0) → pas de scan, délai 60 s ; activé + cible → scan, délai = heures×3600.
     import asyncio, tempfile, os as _os

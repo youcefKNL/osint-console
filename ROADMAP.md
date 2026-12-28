@@ -44,6 +44,14 @@ réseaux réellement murés restent en « à vérifier » (liens cliquables dans
 - ~~**AniList**~~ — ✅ v0.64.0 : ajouté au catalogue + API GraphQL publique sans clé (POST graphql.anilist.co,
   `User(name)` : non nul = présent, 404 = absent, exact). Retest app : Mel → présent, bidon → absent.
 - **MyAnimeList (Jikan)** écarté : api.jikan.moe part en timeout depuis ce réseau (rate-limit datacenter, comme Steam).
+## 🔬 Recherche approfondie — on réutilise les outils OSINT existants (v0.66.0)
+
+Plutôt que maintenir une liste de sites à la main, le bloc « Personne » a un bouton **🔬 Recherche approfondie**
+qui lance **Maigret + Sherlock en parallèle** et **fusionne** les comptes trouvés (dédup par site, sources cumulées) :
+chaque outil couvre des sites que l'autre rate. Endpoint `POST /api/osint/usernames_deep`, ~1-2 min, milliers de sites.
+Testé via l'app : « github » → 303 comptes, les 2 outils contribuent. Déps ajoutées à requirements.txt.
+Limite inchangée : ces outils ne contournent pas non plus l'anti-bot d'Instagram/X/Facebook (aucun outil légal ne le fait).
+
 - ~~**Scratch**~~ — ✅ v0.65.0 : ajouté au catalogue + API publique sans clé (`api.scratch.mit.edu/users/<u>` :
   200+username = présent, 404 = absent, exact). Retest app : griffpatch → présent, bidon → absent.
 - [ ] Reste de niche : 500px, Telegram t.me, Pinterest, Patreon, VSCO, Roblox (API 200 pour tout, moins net).
