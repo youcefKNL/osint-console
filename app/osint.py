@@ -80,6 +80,7 @@ PLATFORMS = {
     "Chess.com": ("https://www.chess.com/member/{u}", "gaming"),
     "Lichess": ("https://lichess.org/@/{u}", "gaming"),
     "AniList": ("https://anilist.co/user/{u}", "anime"),
+    "Scratch": ("https://scratch.mit.edu/users/{u}", "coding"),
     "Letterboxd": ("https://letterboxd.com/{u}/", "social"),
     "Goodreads": ("https://www.goodreads.com/{u}", "social"),
     "About.me": ("https://about.me/{u}", "identity"),
@@ -298,6 +299,19 @@ def _lichess_exists(username: str):
     return False if st == 404 else None
 
 
+def _scratch_exists(username: str):
+    """Scratch via l'API PUBLIQUE sans clé (api.scratch.mit.edu/users/<u>) : 200+username = présent, 404 = absent."""
+    if not username:
+        return None
+    try:
+        d, st = _http_json("https://api.scratch.mit.edu/users/" + urllib.parse.quote(username), timeout=10)
+    except Exception:  # noqa: BLE001
+        return None
+    if st == 200 and isinstance(d, dict) and d.get("username"):
+        return True
+    return False if st == 404 else None
+
+
 def _anilist_exists(username: str):
     """AniList via l'API GraphQL PUBLIQUE sans clé (POST graphql.anilist.co) : User non nul = présent, 404 = absent."""
     if not username:
@@ -318,7 +332,7 @@ def _anilist_exists(username: str):
 # Plateformes murées en HTTP générique mais confirmables via une API publique propre.
 _RELIABLE = {"TikTok": _tiktok_exists, "HackerNews": _hn_exists, "Dailymotion": _dailymotion_exists,
              "Mixcloud": _mixcloud_exists, "Kick": _kick_exists, "Chess.com": _chesscom_exists,
-             "Lichess": _lichess_exists, "AniList": _anilist_exists}
+             "Lichess": _lichess_exists, "AniList": _anilist_exists, "Scratch": _scratch_exists}
 
 
 async def check_usernames(username: str, limit: int = 60) -> list[dict]:

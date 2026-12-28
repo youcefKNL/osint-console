@@ -44,7 +44,9 @@ réseaux réellement murés restent en « à vérifier » (liens cliquables dans
 - ~~**AniList**~~ — ✅ v0.64.0 : ajouté au catalogue + API GraphQL publique sans clé (POST graphql.anilist.co,
   `User(name)` : non nul = présent, 404 = absent, exact). Retest app : Mel → présent, bidon → absent.
 - **MyAnimeList (Jikan)** écarté : api.jikan.moe part en timeout depuis ce réseau (rate-limit datacenter, comme Steam).
-- [ ] À sonder ensuite : 500px, Telegram t.me, Pinterest, Patreon, VSCO, Roblox, Scratch… (public sans clé).
+- ~~**Scratch**~~ — ✅ v0.65.0 : ajouté au catalogue + API publique sans clé (`api.scratch.mit.edu/users/<u>` :
+  200+username = présent, 404 = absent, exact). Retest app : griffpatch → présent, bidon → absent.
+- [ ] Reste de niche : 500px, Telegram t.me, Pinterest, Patreon, VSCO, Roblox (API 200 pour tout, moins net).
 - Vraiment murés (aucune solution honnête) : Instagram, X/Twitter, Facebook, Twitch, Snapchat →
   restent en « à vérifier » (liens).
 
