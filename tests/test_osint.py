@@ -68,6 +68,7 @@ def test_reliable_checks_guard():
     assert osint._dailymotion_exists("") is None
     assert osint._mixcloud_exists("") is None
     assert osint._kick_exists("") is None
+    assert osint._chesscom_exists("") is None
 
 
 def test_watch_cycle_auto_rescan():

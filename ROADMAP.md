@@ -37,7 +37,9 @@ réseaux réellement murés restent en « à vérifier » (liens cliquables dans
   (`kick.com/api/v2/channels/<u>` : 200+slug = présent, 404 = absent, exact). Retest app : xqc → présent.
 - Écartés ce tour : **Vimeo** (`/api/v2` renvoie 404 même pour un vrai user) ; **Bandcamp** (fan page 200
   pour tout) ; **Flickr** marche déjà via la sonde générique (200/404).
-- [ ] À sonder ensuite : 500px, Telegram t.me, Pinterest, Patreon, VSCO, Chess.com… (public sans clé).
+- ~~**Chess.com**~~ — ✅ v0.62.0 : API publique sans clé (`api.chess.com/pub/player/<u>` : 200+username =
+  présent, 404 = absent, exact). Retest app : hikaru → présent, bidon → absent.
+- [ ] À sonder ensuite : 500px, Telegram t.me, Pinterest, Patreon, VSCO, AniList, Trakt… (public sans clé).
 - Vraiment murés (aucune solution honnête) : Instagram, X/Twitter, Facebook, Twitch, Snapchat →
   restent en « à vérifier » (liens).
 
