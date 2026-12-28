@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.55.0";
+const APP_VERSION = "0.56.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -257,10 +257,14 @@ async function runBreach() {
       const u = await postJSON("/api/osint/usernames", { username: best });
       if (breachSeq === myRun) {
         const present = (u.results || []).filter((x) => x.exists === true);
-        const links = present.map((x) => `<a class="chip" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.site)}</a>`).join("");
-        out.insertAdjacentHTML("afterbegin", `<div class="block"><h4>👤 Comptes au nom « ${esc(best)} » — ${present.length} trouvé(s)</h4>
-          <div class="muted">Présence publique du pseudo, dérivé de l'email (à confirmer : certains sites répondent « présent » par défaut). Clique un pseudo du bloc Rebond pour l'analyse complète.</div>
-          <div class="chips">${links || "<span class='muted'>aucun</span>"}</div></div>`);
+        const maybe = (u.results || []).filter((x) => x.exists == null);  // non vérifiable (anti-bot / login requis)
+        const chip = (x) => `<a class="chip" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.site)}</a>`;
+        const links = present.map(chip).join("");
+        const maybeLinks = maybe.map(chip).join("");
+        out.insertAdjacentHTML("afterbegin", `<div class="block"><h4>👤 Comptes au nom « ${esc(best)} » — ${present.length} confirmé(s)${maybe.length ? `, ${maybe.length} à vérifier` : ""}</h4>
+          <div class="muted">Présence publique du pseudo, dérivé de l'email. Clique un pseudo du bloc Rebond pour l'analyse complète.</div>
+          <div class="chips">${links || "<span class='muted'>aucun confirmé</span>"}</div>
+          ${maybe.length ? `<div class="muted" style="margin-top:6px">⚠️ Non vérifiable en auto (anti-bot / login) — à checker à la main :</div><div class="chips">${maybeLinks}</div>` : ""}</div>`);
         const uId = G.add("username", best); G.link(eId, uId);
         present.forEach((x) => G.link(uId, G.add("account", x.url, x.site, x.url)));
       }
