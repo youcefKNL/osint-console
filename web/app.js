@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.73.0";
+const APP_VERSION = "0.74.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -247,11 +247,21 @@ async function pivotEmailToPseudo(email, out, eId) {
   const maybe = (u.results || []).filter((x) => x.exists == null);  // non vérifiable (anti-bot / login)
   const chip = (x) => `<a class="chip" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.site)}</a>`;
   out.insertAdjacentHTML("beforeend", `<div class="block"><h4>🔗 Pivot auto — pseudo « ${esc(best)} »${ghLogin ? " (via GitHub)" : " (dérivé de l'email)"} — ${present.length} confirmé(s)${maybe.length ? `, ${maybe.length} à vérifier` : ""}</h4>
-    <div class="muted">Pseudo récupéré automatiquement ; clique le bloc Personne pour l'analyse approfondie.</div>
+    <div class="muted">Pseudo récupéré automatiquement.</div>
     <div class="chips">${present.map(chip).join("") || "<span class='muted'>aucun confirmé</span>"}</div>
     ${maybe.length ? `<div class="muted" style="margin-top:6px">⚠️ Non vérifiable en auto (anti-bot / login) :</div><div class="chips">${maybe.map(chip).join("")}</div>` : ""}</div>`);
   const uId = G.add("username", best); G.link(eId, uId);
   present.forEach((x) => G.link(uId, G.add("account", x.url, x.site, x.url)));
+  // Recherche approfondie auto (Maigret + Sherlock) sur le pseudo pivoté — lent (~2 min).
+  out.insertAdjacentHTML("beforeend", `<div class="block" id="pivot-deep"><h4>🔬 Recherche approfondie « ${esc(best)} »…</h4><div class="muted">Maigret + Sherlock en parallèle (jusqu'à ~2 min)…</div></div>`);
+  let d;
+  try { d = await postJSON("/api/osint/usernames_deep", { username: best }); } catch (e) { return; }
+  const found = d.found || [];
+  const rows = found.map((x) => `<a class="live ok" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">🟢 ${esc(x.site)} <span class="st">${esc((x.sources || []).join("+"))}</span></a>`).join("");
+  const box = document.getElementById("pivot-deep");
+  if (box) box.innerHTML = `<h4>🔬 Recherche approfondie « ${esc(best)} » (${found.length} compte(s))</h4>
+    <div class="live-grid">${rows || '<span class="muted">Aucun compte trouvé.</span>'}</div>`;
+  found.forEach((x) => G.link(uId, G.add("account", x.url, x.site, x.url)));
 }
 async function runBreach() {
   const email = $("b-email").value.trim();
