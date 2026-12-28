@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.72.0";
+const APP_VERSION = "0.73.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -224,7 +224,34 @@ async function runHolehe() {
   const err = r.error ? `<div class="muted" style="margin-top:6px">⚠️ ${esc(r.error)}</div>` : "";
   out.innerHTML = `<div class="block"><h4>🔎 Comptes liés à « ${esc(email)} » (${sites.length})</h4>
     <div class="chips">${chips || '<span class="muted">Aucun site inscrit détecté.</span>'}</div>${err}</div>`;
-  if (sites.length) { const eId = G.add("email", email); sites.forEach((s) => G.link(eId, G.add("account", s, s))); }
+  const eId = G.add("email", email);
+  if (sites.length) sites.forEach((s) => G.link(eId, G.add("account", s, s)));
+  await pivotEmailToPseudo(email, out, eId);  // pivot auto : email -> pseudo -> présence
+}
+
+// Pivot auto depuis un email : GitHub-via-email + pseudo dérivé -> présence publique, affiché direct.
+// shortcut: reprend le coeur du rebond de runBreach ; à fusionner si un 3e appelant apparaît.
+async function pivotEmailToPseudo(email, out, eId) {
+  let ghLogin = "";
+  try {
+    const gh = await postJSON("/api/osint/github-by-email", { email });
+    ghLogin = gh.login || "";
+    if (gh.login) G.link(eId, G.add("account", gh.url, "GitHub:" + gh.login, gh.url));
+  } catch (e) {}
+  const local = email.split("@")[0].replace(/\+.*$/, "").trim();
+  const best = ghLogin || [local, local.replace(/[._-]/g, "")].find((c) => c.length >= 3);
+  if (!best) return;
+  let u;
+  try { u = await postJSON("/api/osint/usernames", { username: best }); } catch (e) { return; }
+  const present = (u.results || []).filter((x) => x.exists === true);
+  const maybe = (u.results || []).filter((x) => x.exists == null);  // non vérifiable (anti-bot / login)
+  const chip = (x) => `<a class="chip" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.site)}</a>`;
+  out.insertAdjacentHTML("beforeend", `<div class="block"><h4>🔗 Pivot auto — pseudo « ${esc(best)} »${ghLogin ? " (via GitHub)" : " (dérivé de l'email)"} — ${present.length} confirmé(s)${maybe.length ? `, ${maybe.length} à vérifier` : ""}</h4>
+    <div class="muted">Pseudo récupéré automatiquement ; clique le bloc Personne pour l'analyse approfondie.</div>
+    <div class="chips">${present.map(chip).join("") || "<span class='muted'>aucun confirmé</span>"}</div>
+    ${maybe.length ? `<div class="muted" style="margin-top:6px">⚠️ Non vérifiable en auto (anti-bot / login) :</div><div class="chips">${maybe.map(chip).join("")}</div>` : ""}</div>`);
+  const uId = G.add("username", best); G.link(eId, uId);
+  present.forEach((x) => G.link(uId, G.add("account", x.url, x.site, x.url)));
 }
 async function runBreach() {
   const email = $("b-email").value.trim();
