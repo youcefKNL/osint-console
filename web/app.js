@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.74.0";
+const APP_VERSION = "0.75.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -252,7 +252,11 @@ async function pivotEmailToPseudo(email, out, eId) {
     ${maybe.length ? `<div class="muted" style="margin-top:6px">⚠️ Non vérifiable en auto (anti-bot / login) :</div><div class="chips">${maybe.map(chip).join("")}</div>` : ""}</div>`);
   const uId = G.add("username", best); G.link(eId, uId);
   present.forEach((x) => G.link(uId, G.add("account", x.url, x.site, x.url)));
-  // Recherche approfondie auto (Maigret + Sherlock) sur le pseudo pivoté — lent (~2 min).
+  await deepPivot(best, out, uId);  // recherche approfondie auto (Maigret + Sherlock)
+}
+
+// Recherche approfondie (Maigret + Sherlock) sur un pseudo, ajoutée à un bloc email ; lent (~2 min).
+async function deepPivot(best, out, uId) {
   out.insertAdjacentHTML("beforeend", `<div class="block" id="pivot-deep"><h4>🔬 Recherche approfondie « ${esc(best)} »…</h4><div class="muted">Maigret + Sherlock en parallèle (jusqu'à ~2 min)…</div></div>`);
   let d;
   try { d = await postJSON("/api/osint/usernames_deep", { username: best }); } catch (e) { return; }
@@ -333,6 +337,7 @@ async function runBreach() {
           ${maybe.length ? `<div class="muted" style="margin-top:6px">⚠️ Non vérifiable en auto (anti-bot / login) — à checker à la main :</div><div class="chips">${maybeLinks}</div>` : ""}</div>`);
         const uId = G.add("username", best); G.link(eId, uId);
         present.forEach((x) => G.link(uId, G.add("account", x.url, x.site, x.url)));
+        deepPivot(best, out, uId);  // approfondie auto (sans await : ne bloque pas Gravatar/domaine/réputation)
       }
     } catch (e) {}
   }
