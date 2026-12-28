@@ -147,8 +147,9 @@ def test_parse_phoneinfoga():
 
 
 def test_parse_holehe_stdout():
-    # Ne garde que les lignes « [+] » (sites inscrits), ignore [-]/[x] et le bruit.
-    txt = "banner\n[+] flickr.com\n[-] adobe.com\n[x] rate.limited\n[+] lastpass.com\n"
+    # Garde les domaines « [+] », ignore [-]/[x], la légende « [+] Email used, … » et les doublons.
+    txt = ("banner\n[+] flickr.com\n[-] adobe.com\n[x] rate.limited\n[+] lastpass.com\n"
+           "[+] Email used, [-] Email not used, [x] Rate limit\n[+] flickr.com\n")
     assert osint._parse_holehe_stdout(txt) == ["flickr.com", "lastpass.com"]
     assert osint._parse_holehe_stdout("") == []
 

@@ -615,7 +615,8 @@ def _parse_holehe_stdout(text: str) -> list[str]:
         line = line.strip()
         if line.startswith("[+]"):
             site = line[3:].strip()
-            if site:
+            # garder un domaine (ex. twitter.com) ; exclure la légende « [+] Email used, [-]… »
+            if site and " " not in site and "." in site and site not in out:
                 out.append(site)
     return out
 
