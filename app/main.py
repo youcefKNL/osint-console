@@ -7,6 +7,7 @@ consentement / mandat / périmètre. Le mot de passe testé n'est jamais transmi
 """
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -26,9 +27,44 @@ WEB = Path(__file__).resolve().parent.parent / "web"
 app = FastAPI(title="OSINT Console", version="0.1.0")
 
 
+_watch_task: "asyncio.Task | None" = None
+
+
+async def _watch_cycle() -> int:
+    """Un passage de surveillance : relit l'intervalle, re-scanne si activé & cibles présentes.
+    Retourne le délai (s) avant le prochain passage. Intervalle 0 = désactivé (défaut)."""
+    try:
+        hours = int(db.get_setting("watch_interval_hours", "0") or "0")
+    except ValueError:
+        hours = 0
+    if hours <= 0:
+        return 60  # désactivé : on resonde le réglage dans 1 min
+    if db.watch_list():
+        try:
+            await osint.watch_check_all()
+        except Exception:  # noqa: BLE001 — un échec réseau ne doit pas tuer la boucle
+            pass
+    return hours * 3600
+
+
+async def _watch_loop() -> None:
+    # shortcut: un changement d'intervalle est pris en compte au réveil suivant (pas d'interruption
+    # du sleep en cours) ; upgrade: remplacer le sleep par un wait sur event si on veut l'immédiat.
+    while True:
+        await asyncio.sleep(await _watch_cycle())
+
+
 @app.on_event("startup")
-def _startup() -> None:
+async def _startup() -> None:
     db.init()
+    global _watch_task
+    _watch_task = asyncio.create_task(_watch_loop())
+
+
+@app.on_event("shutdown")
+async def _shutdown() -> None:
+    if _watch_task:
+        _watch_task.cancel()
 
 
 # ───────────────────────── modèles ─────────────────────────
@@ -80,6 +116,10 @@ class WatchAddReq(BaseModel):
 
 class WatchIdReq(BaseModel):
     id: int = Field(ge=1)
+
+
+class WatchIntervalReq(BaseModel):
+    hours: int = Field(default=0, ge=0, le=168)  # 0 = auto-contrôle désactivé
 
 
 class SettingsReq(BaseModel):
@@ -269,6 +309,22 @@ async def api_watch_check_all() -> dict:
 @app.get("/api/watch/history")
 def api_watch_history() -> dict:
     return {"ok": True, "events": db.history_list()}
+
+
+@app.get("/api/watch/interval")
+def api_get_interval() -> dict:
+    try:
+        h = int(db.get_setting("watch_interval_hours", "0") or "0")
+    except ValueError:
+        h = 0
+    return {"ok": True, "hours": h}
+
+
+@app.post("/api/watch/interval")
+def api_set_interval(req: WatchIntervalReq) -> dict:
+    h = max(0, min(req.hours, 168))  # borne 0..168 h (1 semaine) ; 0 = auto-contrôle désactivé
+    db.set_setting("watch_interval_hours", str(h))
+    return {"ok": True, "hours": h}
 
 
 # ───────────────────────── réglages / KB ─────────────────────────

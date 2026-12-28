@@ -61,6 +61,30 @@ def test_watch_history_persiste():
             pass
 
 
+def test_watch_cycle_auto_rescan():
+    # _watch_cycle : désactivé (0) → pas de scan, délai 60 s ; activé + cible → scan, délai = heures×3600.
+    import asyncio, tempfile, os as _os
+    from app import db, osint, main
+    fd, path = tempfile.mkstemp(suffix=".db"); _os.close(fd)
+    old = db.DB_PATH; db.DB_PATH = path
+    called = {"n": 0}
+    async def fake_all(): called["n"] += 1; return {}
+    orig = osint.watch_check_all; osint.watch_check_all = fake_all
+    try:
+        db.init()
+        db.set_setting("watch_interval_hours", "0")
+        assert asyncio.run(main._watch_cycle()) == 60 and called["n"] == 0  # désactivé
+        db.set_setting("watch_interval_hours", "2"); db.watch_add("email", "x@y.z")
+        assert asyncio.run(main._watch_cycle()) == 7200 and called["n"] == 1  # activé → scan
+    finally:
+        osint.watch_check_all = orig
+        db.DB_PATH = old
+        try:
+            _os.remove(path)
+        except OSError:
+            pass
+
+
 def test_mastodon_instance_invalide_rejetee():
     # Instance biscornue → rejet AVANT toute requête réseau (anti-SSRF).
     for bad in ("x@evil.com/path", "x@a b", "x@bad_underscore", "x@http://evil"):

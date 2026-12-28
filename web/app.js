@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.54.0";
+const APP_VERSION = "0.55.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -663,6 +663,12 @@ function renderHistory(events) {
   $("hist-export").onclick = () => downloadText("historique-surveillance.md", dataToMarkdown("Historique de surveillance", { evenements: events }));
 }
 async function loadHistory() { try { const r = await (await fetch("/api/watch/history")).json(); renderHistory(r.events || []); } catch (e) {} }
+async function loadInterval() { try { const r = await (await fetch("/api/watch/interval")).json(); $("watch-interval").value = r.hours ?? 0; } catch (e) {} }
+async function saveInterval() {
+  const h = Math.max(0, Math.min(168, parseInt($("watch-interval").value, 10) || 0));
+  const r = await postJSON("/api/watch/interval", { hours: h });
+  $("watch-interval").value = r.hours ?? h;
+}
 async function watchAdd() {
   const kind = $("watch-kind").value, value = $("watch-value").value.trim(), label = $("watch-label").value.trim();
   if (!value) { $("watch-value").focus(); return; }
@@ -755,6 +761,7 @@ window.addEventListener("DOMContentLoaded", () => {
   $("vi-file").onchange = (e) => { const f = e.target.files[0]; if (f) { $("vi-name").textContent = f.name; uploadMeta("/api/osint/video", f, $("vi-out")); } };
   $("watch-add-btn").onclick = watchAdd; bindEnter("watch-value", watchAdd);
   $("watch-checkall").onclick = watchCheckAll;
+  $("watch-interval-save").onclick = saveInterval; loadInterval();
   $("settings-btn").onclick = () => { $("settings").hidden = !$("settings").hidden; };
   $("hibp-save").onclick = saveKeys; $("abuseipdb-save").onclick = saveKeys; $("vt-save").onclick = saveKeys; $("hunter-save").onclick = saveKeys; $("emailrep-save").onclick = saveKeys; $("shodan-save").onclick = saveKeys; $("censys-save").onclick = saveKeys;
   loadWatch(); loadSettings();

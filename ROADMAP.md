@@ -37,8 +37,15 @@ nouveau compte, nouveau sous-domaine). Le diff par cible existait déjà (`watch
   panneau Historique, via `dataToMarkdown({evenements})` + `downloadText` (une ligne par événement daté).
   Aperçu du rendu vérifié.
 
-**Direction bouclée.** Surveillance = watchlist + diff + journal persistant + rendu daté + alerte 24 h +
-export. Seul l'auto-re-scan périodique reste différé (demande un planificateur serveur, cf. ci-dessus).
+- ~~**Auto-re-scan serveur**~~ — ✅ fait (v0.55.0) : tâche de fond `asyncio` (`_watch_loop`/`_watch_cycle`)
+  lancée au démarrage, qui relit le réglage `watch_interval_hours` et appelle `watch_check_all()` à
+  l'intervalle choisi (borné 0..168 h, **0 = désactivé par défaut** pour ménager les APIs). Endpoints
+  `GET/POST /api/watch/interval` + contrôle « ⏱️ Auto toutes les N h » dans l'en-tête Surveillance.
+  `_watch_cycle` couvert par un test hors-ligne (12 tests). Un échec réseau ne tue pas la boucle ; un
+  changement d'intervalle est pris au réveil suivant (pas d'interruption du sleep en cours).
+
+**Direction bouclée (complète).** Surveillance = watchlist + diff + journal persistant + rendu daté +
+alerte 24 h + export + **auto-re-scan serveur**. Plus rien en attente sur cette direction.
 
 ---
 
