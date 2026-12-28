@@ -290,6 +290,13 @@ async def api_photo(file: UploadFile = File(...)) -> dict:
     return osint.photo_meta(data, file.filename or "")
 
 
+@app.post("/api/osint/exiftool")
+async def api_exiftool(file: UploadFile = File(...)) -> dict:
+    """ExifTool : métadonnées complètes d'un fichier uploadé (tout type)."""
+    data = await file.read()
+    return await osint.exiftool_meta(data, file.filename or "")
+
+
 @app.post("/api/osint/doc")
 async def api_doc(file: UploadFile = File(...)) -> dict:
     """Métadonnées d'un document PDF / Office uploadé."""

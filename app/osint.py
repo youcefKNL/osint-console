@@ -456,6 +456,39 @@ async def phoneinfoga_scan(number: str, timeout: int = 60) -> dict:
         return {"number": number, "links": [], "error": str(e)}
 
 
+def _parse_exiftool_json(text: str) -> dict:
+    """Sortie `exiftool -json` (tableau d'un objet) → dict des métadonnées (sans SourceFile)."""
+    try:
+        arr = json.loads(text)
+    except Exception:  # noqa: BLE001
+        return {}
+    if isinstance(arr, list) and arr and isinstance(arr[0], dict):
+        d = {k: v for k, v in arr[0].items() if k != "SourceFile"}
+        return d
+    return {}
+
+
+async def exiftool_meta(data: bytes, filename: str, timeout: int = 60) -> dict:
+    """ExifTool (binaire) : métadonnées complètes d'un fichier uploadé (images, docs, vidéos…)."""
+    exe = _bin_path("exiftool")
+    if not exe:
+        return {"filename": filename, "meta": {}, "error": "binaire exiftool absent (tools/exiftool/)"}
+    tmp = tempfile.mkdtemp(prefix="exif_")
+    try:
+        safe = os.path.basename(filename or "").strip() or "upload.bin"  # jamais de chemin fourni par l'utilisateur
+        path = os.path.join(tmp, safe)
+        with open(path, "wb") as f:
+            f.write(data)
+        proc = await asyncio.create_subprocess_exec(
+            exe, "-json", "-G", "-n", path, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        so, _ = await asyncio.wait_for(proc.communicate(), timeout)
+        return {"filename": safe, "meta": _parse_exiftool_json(so.decode("utf-8", "replace")), "error": ""}
+    except Exception as e:  # noqa: BLE001
+        return {"filename": filename, "meta": {}, "error": str(e)}
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def _parse_subfinder(text: str) -> list[str]:
     """Sortie `subfinder -silent` → un sous-domaine par ligne, dédupliqué et trié."""
     out = set()

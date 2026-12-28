@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.69.0";
+const APP_VERSION = "0.70.0";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SEVC = { critical: "crit", high: "high", medium: "med", low: "low", info: "info" };
@@ -479,6 +479,23 @@ function renderMeta(out, r) {
   out.innerHTML = h + `</div>`;
   if (r.gps) G.add("gps", `${r.gps.lat},${r.gps.lon}`, "📍 GPS", r.gps.maps);
 }
+async function runExiftool(file, out) {
+  setBusy(out, true, "ExifTool…");
+  const fd = new FormData(); fd.append("file", file);
+  let r;
+  try { r = await (await fetch("/api/osint/exiftool", { method: "POST", body: fd })).json(); }
+  catch (e) { out.innerHTML = `<div class="warn">Analyse impossible.</div>`; return; }
+  if (r.error) { out.innerHTML = `<div class="warn">${esc(r.error)}</div>`; return; }
+  const meta = r.meta || {};
+  const keys = Object.keys(meta);
+  const gpsLat = meta["Composite:GPSLatitude"] ?? meta["EXIF:GPSLatitude"];
+  const gpsLon = meta["Composite:GPSLongitude"] ?? meta["EXIF:GPSLongitude"];
+  const gps = (gpsLat != null && gpsLon != null)
+    ? `<div class="alert">📍 GPS ${esc(gpsLat)}, ${esc(gpsLon)} — <a href="https://www.google.com/maps?q=${esc(gpsLat)},${esc(gpsLon)}" target="_blank" rel="noopener noreferrer">carte</a></div>` : "";
+  const rows = keys.map((k) => `<div class="kv"><span class="muted">${esc(k)} :</span> ${esc(String(meta[k]))}</div>`).join("");
+  out.innerHTML = `<div class="block"><h4>🧰 ExifTool — ${esc(r.filename)} (${keys.length} champ(s))</h4>${gps}${rows || '<div class="muted">Aucune métadonnée.</div>'}</div>`;
+  if (gpsLat != null && gpsLon != null) G.add("gps", `${gpsLat},${gpsLon}`, "📍 GPS", `https://www.google.com/maps?q=${gpsLat},${gpsLon}`);
+}
 async function uploadMeta(url, file, out) {
   setBusy(out, true, "Analyse…");
   const fd = new FormData(); fd.append("file", file);
@@ -815,6 +832,8 @@ window.addEventListener("DOMContentLoaded", () => {
   $("eth-go").onclick = runEth; bindEnter("eth-val", runEth);
   $("ph-pick").onclick = () => $("ph-file").click();
   $("ph-file").onchange = (e) => { const f = e.target.files[0]; if (f) { $("ph-name").textContent = f.name; uploadMeta("/api/osint/photo", f, $("ph-out")); } };
+  $("ef-pick").onclick = () => $("ef-file").click();
+  $("ef-file").onchange = (e) => { const f = e.target.files[0]; if (f) { $("ph-name").textContent = f.name; runExiftool(f, $("ph-out")); } };
   $("doc-pick").onclick = () => $("doc-file").click();
   $("doc-file").onchange = (e) => { const f = e.target.files[0]; if (f) { $("doc-name").textContent = f.name; uploadMeta("/api/osint/doc", f, $("doc-out")); } };
   $("vi-pick").onclick = () => $("vi-file").click();

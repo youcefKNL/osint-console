@@ -54,7 +54,12 @@ réseaux réellement murés restent en « à vérifier » (liens cliquables dans
   (5 catégories), invalide → 0. Parseur pur testé. Que des URLs de recherche (keyless, aucun contournement).
 - ~~**Subfinder**~~ — ✅ v0.69.0 : binaire Windows officiel v2.17.0 dans `tools/` (gitignoré), bloc domaine,
   bouton « 🌐 Subfinder ». `POST /api/osint/subfinder` → sous-domaines passifs. Testé app : hackerone.com → 37, bidon → 0.
-- ⚠️ **theHarvester, Amass, ExifTool, SpiderFoot** : AUCUN n'est un `pip install` propre sur
+- ~~**ExifTool**~~ — ✅ v0.70.0 : installé via winget (OliverBetz.ExifTool v13.71), copié self-contained dans `tools/`
+  (gitignoré). Bloc image, bouton « 🧰 ExifTool (tout fichier) ». `POST /api/osint/exiftool` (upload) → métadonnées
+  complètes (`-json -G -n`), raccourci carte si GPS (clé Composite:GPSLatitude). Testé app : image GPS → 37 champs
+  + GPS 48.8584/2.2945, texte → 15 champs. Parseur pur testé.
+- ⚠️ **Amass** écarté : v5 = moteur + base SQLite (pas un stdout simple), redondant avec Subfinder → à faire côté Kali.
+- ⚠️ **theHarvester, SpiderFoot** : pas de binaire Windows simple → outils **Kali** (côté Hermes). Fin du vivier intégrable ici.
   cette machine Windows (binaires Go / apt Kali / exe à télécharger). Ce sont des outils **Kali → côté Hermes**.
   Voir OUTILS_OSINT.md § « Réalité d'installation » : voie A (WSL), B (binaires, accord requis) ou C (standalone Kali).
   Décision utilisateur requise avant de continuer la boucle d'intégration.

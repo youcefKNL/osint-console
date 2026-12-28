@@ -93,6 +93,14 @@ def test_deep_usernames_parsers_et_fusion():
     assert gh["sources"] == ["maigret", "sherlock"]  # les 2 outils l'ont trouvé
 
 
+def test_parse_exiftool_json():
+    # Tableau d'un objet → dict, SourceFile retiré ; entrée non-JSON → {}.
+    txt = '[{"SourceFile":"x.jpg","EXIF:Make":"Canon","GPS:GPSLatitude":48.8}]'
+    assert osint._parse_exiftool_json(txt) == {"EXIF:Make": "Canon", "GPS:GPSLatitude": 48.8}
+    assert osint._parse_exiftool_json("pas du json") == {}
+    assert osint._parse_exiftool_json("[]") == {}
+
+
 def test_parse_subfinder():
     # Dédup + tri ; ignore le bruit (lignes avec espace, ou sans point).
     txt = "www.exemple.fr\napi.exemple.fr\nWWW.exemple.fr\n[INF] bruit ligne\nmail.exemple.fr\n"

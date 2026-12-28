@@ -120,7 +120,7 @@ Vérifié le 2026-12-28. Seuls les outils **pip purs** s'intègrent automatiquem
 | **theHarvester** | ❌ le PyPI `theHarvester` est un paquet fantôme vide | Kali (`apt`) / GitHub |
 | ~~**Subfinder**~~ ✅ | ⬇️ binaire Windows dans `tools/` | **intégré v0.69.0** (bloc domaine) |
 | **Amass** | ❌ binaire Go | Kali / release GitHub |
-| **ExifTool** | ❌ exe Perl à télécharger | Kali / exe Windows |
+| ~~**ExifTool**~~ ✅ | ⬇️ via winget (OliverBetz.ExifTool) dans `tools/` | **intégré v0.70.0** (bloc image, tout fichier) |
 | **SpiderFoot** | ❌ pas sur PyPI | GitHub / Kali |
 
 **Conclusion** : le reste de la liste, c'est l'outillage **Kali** → il vit côté **Hermes (Kali WSL2)**, pas dans ce venv Windows.
