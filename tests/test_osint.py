@@ -61,6 +61,11 @@ def test_watch_history_persiste():
             pass
 
 
+def test_tiktok_exists_guard():
+    # Garde hors-ligne : pseudo vide → None (aucune requête), pas d'exception.
+    assert osint._tiktok_exists("") is None
+
+
 def test_watch_cycle_auto_rescan():
     # _watch_cycle : désactivé (0) → pas de scan, délai 60 s ; activé + cible → scan, délai = heures×3600.
     import asyncio, tempfile, os as _os

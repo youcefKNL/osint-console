@@ -204,12 +204,38 @@ def _probe(site: str, cat: str, tpl: str, username: str) -> dict:
     return {"site": site, "category": cat, "url": url, "status": status, "exists": exists}
 
 
+def _tiktok_exists(username: str):
+    """TikTok via l'oembed PUBLIC (sans login ni contournement) : 200 = présent, 400/404 = absent."""
+    if not username:
+        return None
+    try:
+        d, st = _http_json("https://www.tiktok.com/oembed?url="
+                           + urllib.parse.quote("https://www.tiktok.com/@" + username), timeout=10)
+    except Exception:  # noqa: BLE001
+        return None
+    if st == 200 and isinstance(d, dict) and d.get("author_name"):
+        return True
+    return False if st in (400, 404) else None
+
+
+# Plateformes murées en HTTP générique mais confirmables via une API publique propre.
+_RELIABLE = {"TikTok": _tiktok_exists}
+
+
 async def check_usernames(username: str, limit: int = 60) -> list[dict]:
     """Vérifie la présence du pseudo sur les plateformes (best-effort, live).
-    Les sites qui répondent 200 à tout pseudo sont marqués « non vérifiable » (anti-faux-positif)."""
+    Les sites qui répondent 200 à tout pseudo sont marqués « non vérifiable » (anti-faux-positif).
+    Les plateformes de _RELIABLE sont reconfirmées via leur API publique (remplace l'indécidable)."""
     items = list(PLATFORMS.items())[:limit]
     tasks = [asyncio.to_thread(_probe, s, cat, tpl, username) for s, (tpl, cat) in items]
-    return await asyncio.gather(*tasks)
+    results = await asyncio.gather(*tasks)
+    for r in results:
+        fn = _RELIABLE.get(r["site"])
+        if fn:
+            ex = await asyncio.to_thread(fn, username)
+            if ex is not None:  # une réponse d'API fiable l'emporte sur la sonde générique
+                r["exists"], r["status"] = ex, ("présent" if ex else "absent")
+    return results
 
 
 # ───────────────────────── 2. PHOTO : métadonnées / EXIF / GPS ─────────────────────────
