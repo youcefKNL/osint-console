@@ -106,3 +106,24 @@ Légende priorité : **T1** = branchement facile, keyless, légitime · **T2** =
 6. **Shodan** (T2) → bloc IP, seulement si tu fournis ta clé.
 
 Chaque intégration suit le même patron testé : sous-processus en parallèle → parseur **pur testé** → fusion → endpoint + bouton.
+
+---
+
+## ⚙️ Réalité d'installation sur CETTE machine (Windows, sans Go/apt/Docker)
+
+Vérifié le 2026-12-28. Seuls les outils **pip purs** s'intègrent automatiquement ici :
+
+| Outil | Installable ici ? | Où il vit vraiment |
+|---|---|---|
+| Maigret, Sherlock, Holehe | ✅ pip | **intégrés** (v0.66–0.67) |
+| **PhoneInfoga** | ❌ binaire Go (pas de `go`/Docker) | Kali / release GitHub |
+| **theHarvester** | ❌ le PyPI `theHarvester` est un paquet fantôme vide | Kali (`apt`) / GitHub |
+| **Subfinder, Amass** | ❌ binaires Go | Kali / release GitHub |
+| **ExifTool** | ❌ exe Perl à télécharger | Kali / exe Windows |
+| **SpiderFoot** | ❌ pas sur PyPI | GitHub / Kali |
+
+**Conclusion** : le reste de la liste, c'est l'outillage **Kali** → il vit côté **Hermes (Kali WSL2)**, pas dans ce venv Windows.
+Trois voies possibles, à trancher avec l'utilisateur :
+- **A.** L'app appelle ces outils **dans Kali via WSL** (`wsl -d … theharvester …`) — nécessite qu'ils soient installés dans Hermes.
+- **B.** Télécharger les **binaires officiels** (PhoneInfoga/Subfinder/Amass/ExifTool ont des builds Windows) — nécessite l'accord explicite (téléchargement d'exécutables).
+- **C.** Garder l'app aux outils pip (fait) et utiliser les outils Kali en **standalone** dans Hermes.

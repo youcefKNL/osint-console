@@ -49,7 +49,10 @@ réseaux réellement murés restent en « à vérifier » (liens cliquables dans
 - ~~**Holehe**~~ — ✅ v0.67.0 : bloc email, bouton « 🔎 Comptes liés ». `POST /api/osint/holehe` lance holehe
   (`--only-used`, parse stdout, pas de fichier → email non écrit sur disque). Testé app : test@gmail.com → 10 sites,
   bidon → 1 (comportement propre de holehe, pas un faux positif de parsing). Parseur pur testé. Dép ajoutée.
-- [ ] Suite : PhoneInfoga, theHarvester, Subfinder, Amass, ExifTool, SpiderFoot (voir OUTILS_OSINT.md).
+- ⚠️ **PhoneInfoga, theHarvester, Subfinder, Amass, ExifTool, SpiderFoot** : AUCUN n'est un `pip install` propre sur
+  cette machine Windows (binaires Go / apt Kali / exe à télécharger). Ce sont des outils **Kali → côté Hermes**.
+  Voir OUTILS_OSINT.md § « Réalité d'installation » : voie A (WSL), B (binaires, accord requis) ou C (standalone Kali).
+  Décision utilisateur requise avant de continuer la boucle d'intégration.
 
 ## 🔬 Recherche approfondie — on réutilise les outils OSINT existants (v0.66.0)
 
