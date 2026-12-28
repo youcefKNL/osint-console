@@ -33,7 +33,11 @@ réseaux réellement murés restent en « à vérifier » (liens cliquables dans
 - ~~**Mixcloud**~~ — ✅ v0.60.0 : API publique sans clé (`api.mixcloud.com/<u>/` : 200+username = présent,
   404 = absent). Retest app : spartacus → présent, bidon → absent.
 - Behance écarté : page HTML (pas de JSON public exploitable sans clé).
-- [ ] À sonder ensuite : Flickr, 500px, Bandcamp, Vimeo (bon endpoint), Telegram… (public sans clé seulement).
+- ~~**Kick**~~ — ✅ v0.61.0 : ajouté au catalogue + API publique sans clé
+  (`kick.com/api/v2/channels/<u>` : 200+slug = présent, 404 = absent, exact). Retest app : xqc → présent.
+- Écartés ce tour : **Vimeo** (`/api/v2` renvoie 404 même pour un vrai user) ; **Bandcamp** (fan page 200
+  pour tout) ; **Flickr** marche déjà via la sonde générique (200/404).
+- [ ] À sonder ensuite : 500px, Telegram t.me, Pinterest, Patreon, VSCO, Chess.com… (public sans clé).
 - Vraiment murés (aucune solution honnête) : Instagram, X/Twitter, Facebook, Twitch, Snapchat →
   restent en « à vérifier » (liens).
 
