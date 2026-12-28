@@ -9,4 +9,4 @@ if not exist .venv (
 set OSINT_HOST=127.0.0.1
 set OSINT_PORT=8800
 echo [*] OSINT Console -^> http://127.0.0.1:8800  (Ctrl+C pour arreter)
-.venv\Scripts\uvicorn app.main:app --host %OSINT_HOST% --port %OSINT_PORT%
+.venv\Scripts\python run.py --no-deps

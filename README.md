@@ -58,7 +58,7 @@ if (-not (Test-Path osint-console)) { git clone https://github.com/youcefKNL/osi
 cd osint-console
 if (-not (Test-Path .venv)) { & $py -m venv .venv; .\.venv\Scripts\python -m pip install -q -r requirements.txt }
 Start-Process http://127.0.0.1:8800
-.\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8800
+.\.venv\Scripts\python run.py
 ```
 
 **macOS / Linux (bash)** — installe via Homebrew / apt / dnf / pacman si besoin :
@@ -82,11 +82,17 @@ if [ ! -d .venv ]; then
   ./.venv/bin/python -m pip install -q -r requirements.txt
 fi
 echo "OSINT Console -> http://127.0.0.1:8800 (Ctrl+C pour arreter)"
-./.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8800
+./.venv/bin/python run.py
 ```
 
 Puis ouvrir **http://127.0.0.1:8800**. Déjà cloné ? `start.bat` (Windows) ou `./start.sh` (macOS/Linux)
 suffisent. Variables : `OSINT_HOST`, `OSINT_PORT`, `OSINT_DB`.
+
+**`python run.py`** est le point d'entrée : il installe les dépendances pip (Maigret, Sherlock, Holehe…)
+puis, sur Windows, télécharge les binaires officiels (Subfinder, PhoneInfoga, ExifTool) dans `tools/`
+s'ils manquent — rien à installer à la main. C'est idempotent (un outil déjà présent n'est pas
+re-téléchargé). Options : `--no-deps` (saute le pip install), `--provision` (installe sans démarrer).
+Les outils Kali (theHarvester, SpiderFoot) restent optionnels et passent par WSL.
 
 > macOS sans Homebrew : installe-le d'abord (https://brew.sh), ou installe Python depuis python.org.
 

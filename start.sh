@@ -10,4 +10,4 @@ if [ ! -d .venv ]; then
 fi
 export OSINT_HOST="${OSINT_HOST:-127.0.0.1}" OSINT_PORT="${OSINT_PORT:-8800}"
 echo "[*] OSINT Console -> http://$OSINT_HOST:$OSINT_PORT  (Ctrl+C pour arreter)"
-exec ./.venv/bin/uvicorn app.main:app --host "$OSINT_HOST" --port "$OSINT_PORT"
+exec ./.venv/bin/python run.py --no-deps
